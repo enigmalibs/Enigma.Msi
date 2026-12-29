@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
@@ -16,6 +17,7 @@ using Enigma.Msi.Validation;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 using Xunit;
 
 namespace Enigma.Msi.Desktop.UnitTests.ViewModels;
@@ -684,6 +686,34 @@ public sealed class MainWindowViewModelTests : IDisposable
         Assert.Equal("Draft", viewModel.Package.AppName);
         Assert.Equal(path, viewModel.CurrentFilePath);
         Assert.False(viewModel.IsPackageValid);
+    }
+
+    public static TheoryData<Exception, string> FileFailures => new()
+    {
+        { new FileNotFoundException("raw text"), "does not exist" },
+        { new DirectoryNotFoundException("raw text"), "does not exist" },
+        { new UnauthorizedAccessException("raw text"), "denied" },
+        { new JsonException("raw text"), "not a valid Enigma.Msi profile" },
+        { new IOException("raw text"), "could not be read or written" }
+    };
+
+    [Theory]
+    [MemberData(nameof(FileFailures), DisableDiscoveryEnumeration = true)]
+    public async Task AFileFailure_IsToldInOneSentence_WithoutTheExceptionsOwnText(Exception failure, string expected)
+    {
+        IProfileStore store = Substitute.For<IProfileStore>();
+        store.LoadAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).ThrowsAsync(failure);
+        _pathPicker.PickProfileToOpenAsync().Returns("Widget.msipkg.json");
+        MainWindowViewModel viewModel = CreateViewModel(store);
+
+        await viewModel.OpenCommand.ExecuteAsync(null);
+
+        _ = _dialogs.Received(1).ReportFailureAsync(
+            "Could not open the profile",
+            Arg.Is<string>(message => message.StartsWith("Widget.msipkg.json", StringComparison.Ordinal)
+                                      && message.Contains(expected, StringComparison.Ordinal)
+                                      && !message.Contains("raw text", StringComparison.Ordinal)));
+        Assert.Same(failure, Assert.Single(_logger.Entries).Exception);
     }
 
     [Fact]

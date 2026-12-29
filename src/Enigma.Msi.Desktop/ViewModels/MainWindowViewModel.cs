@@ -412,7 +412,21 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private Task ReportFileFailureAsync(string title, string path, Exception exception)
         => _dialogs.ReportFailureAsync(
             title,
-            $"{path}{Environment.NewLine}{Environment.NewLine}{exception.Message}");
+            $"{path}{Environment.NewLine}{Environment.NewLine}{DescribeFileFailure(exception)}");
+
+    // Never the exception's own message: a parser's talks in byte positions, and the system's comes in the
+    // system's language. The log has it.
+    private static string DescribeFileFailure(Exception exception)
+        => exception switch
+        {
+            FileNotFoundException or DirectoryNotFoundException
+                => "The file or its folder does not exist.",
+            UnauthorizedAccessException
+                => "Access to the file was denied, or it is read-only.",
+            JsonException
+                => "The file is not a valid Enigma.Msi profile. The log file says what is wrong with it.",
+            _ => "The file could not be read or written: another program may be using it, or its drive may be unavailable."
+        };
 
     private static string FormatProblemCount(int count)
         => string.Format(

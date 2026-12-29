@@ -1,6 +1,6 @@
 # CODE-REVIEW-17BF — [Low] Readable file-failure messages
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW (single-phase, finding EXC-05, severity Low)
 **Branch:** `review/code-review-17bf-file-failure-messages` — cut from the run-branch tip.
 **Run:** review/2026-12-29-review-findings-fixes
