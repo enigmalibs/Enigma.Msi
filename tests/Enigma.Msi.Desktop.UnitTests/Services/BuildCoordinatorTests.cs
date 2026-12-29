@@ -37,6 +37,7 @@ public sealed class BuildCoordinatorTests
         Assert.Empty(outcome.Problems);
         Assert.Same(_package, _buildService.LastPackage);
         Assert.Equal(@"Built C:\out\Widget.msi.", coordinator.Log[^1]);
+        AssertLogged(LogLevel.Information, @"Built C:\out\Widget.msi.");
     }
 
     [Fact]
@@ -66,6 +67,7 @@ public sealed class BuildCoordinatorTests
         Assert.Equal(["no worker", "no wix"], outcome.Problems);
         Assert.Equal(["no worker", "no wix"], coordinator.Log);
         Assert.Equal(0, _buildService.BuildCount);
+        AssertLogged(LogLevel.Warning, "Nothing was built: the environment is not ready. no worker, no wix");
     }
 
     [Fact]
@@ -84,6 +86,7 @@ public sealed class BuildCoordinatorTests
 
         Assert.Equal(BuildOutcomeKind.Cancelled, outcome.Kind);
         Assert.Equal("Build cancelled.", coordinator.Log[^1]);
+        AssertLogged(LogLevel.Information, $"The build of {_package.AppName} was cancelled.");
         _ = _buildProgress.Received().HideAsync();
     }
 
@@ -144,6 +147,14 @@ public sealed class BuildCoordinatorTests
 
     private Task<BuildOutcome> BuildAsync(BuildCoordinator coordinator)
         => coordinator.BuildAsync(_package, _cancelCommand, TestContext.Current.CancellationToken);
+
+    // One line per operation, and no other: the streamed output goes to the log pane, not to the log file.
+    private void AssertLogged(LogLevel level, string message)
+    {
+        (LogLevel actualLevel, _, string actualMessage) = Assert.Single(_logger.Entries);
+        Assert.Equal(level, actualLevel);
+        Assert.Equal(message, actualMessage);
+    }
 
     private BuildCoordinator CreateCoordinator()
         => new(_buildService, _buildProgress, new InlineUiDispatcher(), _logger);

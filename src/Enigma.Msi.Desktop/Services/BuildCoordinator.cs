@@ -55,6 +55,7 @@ public sealed class BuildCoordinator : IBuildCoordinator
         catch (OperationCanceledException)
         {
             Append("Build cancelled.");
+            _logger.LogInformation("The build of {AppName} was cancelled.", package.AppName);
             return new BuildOutcome(BuildOutcomeKind.Cancelled, null, []);
         }
         finally
@@ -76,6 +77,7 @@ public sealed class BuildCoordinator : IBuildCoordinator
                 Append(problem);
             }
 
+            _logger.LogWarning("Nothing was built: the environment is not ready. {Problems}", prerequisites.Problems);
             return new BuildOutcome(BuildOutcomeKind.EnvironmentNotReady, null, prerequisites.Problems);
         }
 
@@ -86,6 +88,7 @@ public sealed class BuildCoordinator : IBuildCoordinator
         if (result.Success)
         {
             Append($"Built {result.MsiPath}.");
+            _logger.LogInformation("Built {MsiPath}.", result.MsiPath);
             return new BuildOutcome(BuildOutcomeKind.Succeeded, result.MsiPath, []);
         }
 

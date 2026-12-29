@@ -151,6 +151,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             ValidationErrors.Clear();
             CurrentFilePath = path;
             StatusMessage = $"Opened {Path.GetFileName(path)}.";
+            _logger.LogInformation("Opened the profile {Path}.", path);
         }
         catch (Exception exception) when (exception is IOException
                                               or UnauthorizedAccessException
@@ -364,6 +365,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
             CurrentFilePath = path;
             StatusMessage = $"Saved {Path.GetFileName(path)}.";
+            _logger.LogInformation("Saved the profile {Path}.", path);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {

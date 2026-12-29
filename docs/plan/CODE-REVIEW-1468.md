@@ -1,6 +1,6 @@
 # CODE-REVIEW-1468 — [Low] Log completed operations
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW (single-phase, finding LOG-03, severity Low)
 **Branch:** `review/code-review-1468-log-operations` — cut from the run-branch tip.
 **Run:** review/2026-12-29-review-findings-fixes

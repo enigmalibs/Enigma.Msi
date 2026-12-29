@@ -13,6 +13,7 @@ using Enigma.Msi.Desktop.ViewModels;
 using Enigma.Msi.Model;
 using Enigma.Msi.Serialization;
 using Enigma.Msi.Validation;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using Xunit;
@@ -31,6 +32,7 @@ public sealed class MainWindowViewModelTests : IDisposable
         Guid.NewGuid().ToString("N"));
 
     private readonly IPathPickerService _pathPicker = Substitute.For<IPathPickerService>();
+    private readonly RecordingLogger<MainWindowViewModel> _logger = new();
     private readonly IMainWindowDialogs _dialogs = Substitute.For<IMainWindowDialogs>();
     private readonly IBuildProgressService _buildProgress = Substitute.For<IBuildProgressService>();
     private readonly FakeBuildService _buildService = new();
@@ -685,6 +687,23 @@ public sealed class MainWindowViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task SavingAndOpening_EachWriteOneLineToTheLog()
+    {
+        string path = TempPath("Widget.msipkg.json");
+        _pathPicker.PickProfileToSaveAsync(Arg.Any<string?>()).Returns(path);
+        _pathPicker.PickProfileToOpenAsync().Returns(path);
+        MainWindowViewModel viewModel = CreateViewModel();
+        viewModel.Package.LoadFrom(TestPackages.CreateMinimalValid());
+
+        await viewModel.SaveCommand.ExecuteAsync(null);
+        await viewModel.OpenCommand.ExecuteAsync(null);
+
+        Assert.Equal(
+            [(LogLevel.Information, $"Saved the profile {path}."), (LogLevel.Information, $"Opened the profile {path}.")],
+            _logger.Entries.Select(entry => (entry.Level, entry.Message)));
+    }
+
+    [Fact]
     public async Task Open_FromASlowDisk_LeavesTheFormAloneUntilTheProfileIsThere()
     {
         IProfileStore store = Substitute.For<IProfileStore>();
@@ -773,7 +792,7 @@ public sealed class MainWindowViewModelTests : IDisposable
             NullLogger<BuildCoordinator>.Instance),
         _pathPicker,
         _dialogs,
-        NullLogger<MainWindowViewModel>.Instance);
+        _logger);
 
     // The overlay is modal, so *when* it comes down matters as much as that it does: an outcome reported
     // while it is still up is unreadable behind the dimming. Recording the two calls in one list is what
