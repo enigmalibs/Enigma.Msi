@@ -11,9 +11,8 @@
     <GenerateBindingRedirectsOutputType>true</GenerateBindingRedirectsOutputType>
   </PropertyGroup>
   <ItemGroup>
-    <!-- coverlet.collector is deliberately omitted here (the library suite carries it): it ships build
-         assets for net8.0+ only, so referencing it from net472 restores against a non-matching
-         framework and raises NU1701, which the zero-warnings build turns into an error. -->
+    <!-- No coverage package here: what this suite guards is the mapping to WixSharp, and the library's
+         coverage comes from its own suite. -->
     <PackageReference Include="xunit.v3" />
   </ItemGroup>
   <ItemGroup>

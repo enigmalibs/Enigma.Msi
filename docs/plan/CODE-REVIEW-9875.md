@@ -1,6 +1,6 @@
 # CODE-REVIEW-9875 — [Medium] Coverage package for MTP v2
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW (single-phase, finding TEST-03, severity Medium)
 **Branch:** `review/code-review-9875-mtp-coverage` — cut from the run-branch tip.
 **Run:** review/2026-12-29-review-findings-fixes

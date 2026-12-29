@@ -396,8 +396,13 @@ There is **no pack step**: `src/Enigma.Msi` sets `IsPackable=false` and is consu
 On the .NET 10 SDK in MTP mode, `dotnet test <solution>` is **rejected** — the solution must be
 passed through the explicit `--solution` flag, as above.
 
-Tests are **MTP-native**: `xunit.v3` + `coverlet.collector`, with **no** `Microsoft.NET.Test.Sdk` and
-no `xunit.runner.visualstudio`.
+Tests are **MTP-native**: `xunit.v3` + `Microsoft.Testing.Extensions.CodeCoverage`, with **no**
+`Microsoft.NET.Test.Sdk`, `xunit.runner.visualstudio` or `coverlet.collector` — VSTest parts, which MTP v2
+does not host. Collect coverage per project; the report lands in its `TestResults/`:
+
+```bash
+dotnet test --project tests/Enigma.Msi.UnitTests -c Release -- --coverage --coverage-output-format cobertura --coverage-output coverage.cobertura.xml
+```
 
 `tests/Enigma.Msi.Desktop.UnitTests` is the one suite with a UI dependency: `Avalonia.Headless` gives
 it a windowing platform with no screen behind it, so a test can load real markup. `HeadlessAvaloniaFixture`
