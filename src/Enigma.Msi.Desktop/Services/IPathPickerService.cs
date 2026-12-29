@@ -1,3 +1,5 @@
+using System;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Enigma.Msi.Desktop.Services;
@@ -18,27 +20,37 @@ namespace Enigma.Msi.Desktop.Services;
 public interface IPathPickerService
 {
     /// <summary>Asks for an existing <c>.msipkg.json</c> profile to open.</summary>
+    /// <param name="cancellationToken">Checked before the dialog opens; an open dialog ends by the user's choice.</param>
     /// <returns>The chosen file's path, or <see langword="null"/> if the user cancelled.</returns>
-    Task<string?> PickProfileToOpenAsync();
+    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was signalled.</exception>
+    Task<string?> PickProfileToOpenAsync(CancellationToken cancellationToken = default);
 
     /// <summary>Asks where to write a <c>.msipkg.json</c> profile.</summary>
     /// <param name="suggestedFileName">File name to pre-fill, extension included.</param>
+    /// <param name="cancellationToken">Checked before the dialog opens; an open dialog ends by the user's choice.</param>
     /// <returns>The chosen file's path, or <see langword="null"/> if the user cancelled.</returns>
-    Task<string?> PickProfileToSaveAsync(string? suggestedFileName);
+    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was signalled.</exception>
+    Task<string?> PickProfileToSaveAsync(string? suggestedFileName, CancellationToken cancellationToken = default);
 
     /// <summary>Asks for a directory.</summary>
     /// <param name="title">Dialog title, saying which directory is being asked for.</param>
     /// <param name="startLocation">Directory to open the dialog at; ignored when blank or missing.</param>
+    /// <param name="cancellationToken">Checked before the dialog opens; an open dialog ends by the user's choice.</param>
     /// <returns>The chosen directory's path, or <see langword="null"/> if the user cancelled.</returns>
-    Task<string?> PickFolderAsync(string title, string? startLocation);
+    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was signalled.</exception>
+    Task<string?> PickFolderAsync(string title, string? startLocation, CancellationToken cancellationToken = default);
 
     /// <summary>Asks for an icon file.</summary>
     /// <param name="startLocation">Directory to open the dialog at; ignored when blank or missing.</param>
+    /// <param name="cancellationToken">Checked before the dialog opens; an open dialog ends by the user's choice.</param>
     /// <returns>The chosen file's path, or <see langword="null"/> if the user cancelled.</returns>
-    Task<string?> PickIconAsync(string? startLocation);
+    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was signalled.</exception>
+    Task<string?> PickIconAsync(string? startLocation, CancellationToken cancellationToken = default);
 
     /// <summary>Asks for an executable file.</summary>
     /// <param name="startLocation">Directory to open the dialog at; ignored when blank or missing.</param>
+    /// <param name="cancellationToken">Checked before the dialog opens; an open dialog ends by the user's choice.</param>
     /// <returns>The chosen file's path, or <see langword="null"/> if the user cancelled.</returns>
-    Task<string?> PickExecutableAsync(string? startLocation);
+    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was signalled.</exception>
+    Task<string?> PickExecutableAsync(string? startLocation, CancellationToken cancellationToken = default);
 }

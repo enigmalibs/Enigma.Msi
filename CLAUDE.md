@@ -417,6 +417,11 @@ the plain `[Fact]` ViewModel tests are unaffected. It is Enigma.GitClient's fixt
   explicitly). File-scoped namespaces, namespace == folder, one type per file. Follow
   `.editorconfig`; do not introduce warnings.
 - **Documentation.** Public APIs carry XML doc comments (`GenerateDocumentationFile=true`).
+- **Cancellation.** Every async seam takes a trailing `CancellationToken cancellationToken = default`, with
+  one exception in the app: the dialog seams (`IMainWindowDialogs`, `IAboutDialogService`,
+  `IQuickStartDialogService`, `IUnhandledErrorDialogService`) and `IBuildProgressService.HideAsync` take
+  none. The control library accepts no token, a dialog ends by the user's action, and hiding the modal
+  build card is the clean-up a cancelled build still needs.
 - **Profiles.** Saved packages are `<name>.msipkg.json` and carry a `schemaVersion`. The legacy
   `<App>.msiprofile.<version>.json` format is a deliberate clean break — **there is no importer**.
 - **`.gitignore` gotcha.** The `*.msi` rule is paired with a `!*.msi/` negation: gitignore patterns

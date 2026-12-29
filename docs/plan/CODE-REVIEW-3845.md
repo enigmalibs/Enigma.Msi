@@ -1,6 +1,6 @@
 # CODE-REVIEW-3845 — [Low] CancellationToken on async seams
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW (single-phase, finding ASYNC-03, severity Low)
 **Branch:** `review/code-review-3845-async-seam-tokens` — cut from the run-branch tip.
 **Run:** review/2026-12-29-review-findings-fixes

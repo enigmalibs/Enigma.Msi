@@ -48,7 +48,7 @@ public sealed class BuildCoordinator : IBuildCoordinator
         {
             // Up before the pre-flight check, so even the fast failures are shown as "something is
             // happening" rather than as a window that ignored the button.
-            await _buildProgress.ShowAsync(cancelCommand);
+            await _buildProgress.ShowAsync(cancelCommand, cancellationToken);
 
             return await RunAsync(package, cancellationToken);
         }

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Threading;
 using System.Threading.Tasks;
 using Enigma.Msi.Desktop.Services;
 using Enigma.Msi.Desktop.ViewModels;
@@ -318,7 +319,7 @@ public sealed class QuickStartViewModelTests
     public async Task BrowseReleasePath_TakesThePickedFolder()
     {
         QuickStartViewModel viewModel = CreateViewModel();
-        _pathPicker.PickFolderAsync(Arg.Any<string>(), Arg.Any<string?>()).Returns(ReleaseFolder);
+        _pathPicker.PickFolderAsync(Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<CancellationToken>()).Returns(ReleaseFolder);
 
         await viewModel.BrowseReleasePathCommand.ExecuteAsync(null);
 
@@ -330,7 +331,7 @@ public sealed class QuickStartViewModelTests
     {
         QuickStartViewModel viewModel = CreateViewModel();
         viewModel.ReleasePath = ReleaseFolder;
-        _pathPicker.PickFolderAsync(Arg.Any<string>(), Arg.Any<string?>()).Returns((string?)null);
+        _pathPicker.PickFolderAsync(Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<CancellationToken>()).Returns((string?)null);
 
         await viewModel.BrowseReleasePathCommand.ExecuteAsync(null);
 
@@ -342,12 +343,12 @@ public sealed class QuickStartViewModelTests
     {
         QuickStartViewModel viewModel = CreateViewModel();
         viewModel.OutputPath = Path.Combine(Root, "old-drops");
-        _pathPicker.PickFolderAsync(Arg.Any<string>(), Arg.Any<string?>()).Returns(OutputFolder);
+        _pathPicker.PickFolderAsync(Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<CancellationToken>()).Returns(OutputFolder);
 
         await viewModel.BrowseOutputPathCommand.ExecuteAsync(null);
 
         Assert.Equal(OutputFolder, viewModel.OutputPath);
-        _ = _pathPicker.Received(1).PickFolderAsync(Arg.Any<string>(), Path.Combine(Root, "old-drops"));
+        _ = _pathPicker.Received(1).PickFolderAsync(Arg.Any<string>(), Path.Combine(Root, "old-drops"), Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -355,7 +356,7 @@ public sealed class QuickStartViewModelTests
     {
         QuickStartViewModel viewModel = CreateViewModel();
         viewModel.OutputPath = OutputFolder;
-        _pathPicker.PickFolderAsync(Arg.Any<string>(), Arg.Any<string?>()).Returns((string?)null);
+        _pathPicker.PickFolderAsync(Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<CancellationToken>()).Returns((string?)null);
 
         await viewModel.BrowseOutputPathCommand.ExecuteAsync(null);
 
@@ -368,12 +369,12 @@ public sealed class QuickStartViewModelTests
         QuickStartViewModel viewModel = CreateViewModel();
         viewModel.ReleasePath = ReleaseFolder;
         string icon = Path.Combine(ReleaseFolder, "app.ico");
-        _pathPicker.PickIconAsync(Arg.Any<string?>()).Returns(icon);
+        _pathPicker.PickIconAsync(Arg.Any<string?>(), Arg.Any<CancellationToken>()).Returns(icon);
 
         await viewModel.BrowseIconCommand.ExecuteAsync(null);
 
         Assert.Equal(icon, viewModel.IconPath);
-        _ = _pathPicker.Received(1).PickIconAsync(ReleaseFolder);
+        _ = _pathPicker.Received(1).PickIconAsync(ReleaseFolder, Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -382,12 +383,12 @@ public sealed class QuickStartViewModelTests
         QuickStartViewModel viewModel = CreateViewModel();
         viewModel.ReleasePath = ReleaseFolder;
         string executable = Path.Combine(ReleaseFolder, "Widget.exe");
-        _pathPicker.PickExecutableAsync(Arg.Any<string?>()).Returns(executable);
+        _pathPicker.PickExecutableAsync(Arg.Any<string?>(), Arg.Any<CancellationToken>()).Returns(executable);
 
         await viewModel.BrowseExecutableCommand.ExecuteAsync(null);
 
         Assert.Equal(executable, viewModel.ExecutablePath);
-        _ = _pathPicker.Received(1).PickExecutableAsync(ReleaseFolder);
+        _ = _pathPicker.Received(1).PickExecutableAsync(ReleaseFolder, Arg.Any<CancellationToken>());
     }
 
     [Fact]

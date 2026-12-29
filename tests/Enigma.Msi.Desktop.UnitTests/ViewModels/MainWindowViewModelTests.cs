@@ -295,7 +295,7 @@ public sealed class MainWindowViewModelTests : IDisposable
         await viewModel.BuildCommand.ExecuteAsync(null);
 
         // The overlay's Cancel is the only cancel affordance while a build runs — the toolbar has none.
-        _ = _buildProgress.Received(1).ShowAsync(viewModel.CancelBuildCommand);
+        _ = _buildProgress.Received(1).ShowAsync(viewModel.CancelBuildCommand, Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -305,7 +305,7 @@ public sealed class MainWindowViewModelTests : IDisposable
 
         await viewModel.BuildCommand.ExecuteAsync(null);
 
-        _ = _buildProgress.DidNotReceive().ShowAsync(Arg.Any<ICommand>());
+        _ = _buildProgress.DidNotReceive().ShowAsync(Arg.Any<ICommand>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -541,7 +541,7 @@ public sealed class MainWindowViewModelTests : IDisposable
         MsiPackage package = TestPackages.CreateFull();
         viewModel.Package.LoadFrom(package);
         string path = TempPath("Widget.msipkg.json");
-        _pathPicker.PickProfileToSaveAsync(Arg.Any<string?>()).Returns(path);
+        _pathPicker.PickProfileToSaveAsync(Arg.Any<string?>(), Arg.Any<CancellationToken>()).Returns(path);
 
         await viewModel.SaveAsCommand.ExecuteAsync(null);
 
@@ -556,18 +556,18 @@ public sealed class MainWindowViewModelTests : IDisposable
     {
         MainWindowViewModel viewModel = CreateViewModel();
         viewModel.Package.MsiFilename = "ContosoWidget";
-        _pathPicker.PickProfileToSaveAsync(Arg.Any<string?>()).Returns((string?)null);
+        _pathPicker.PickProfileToSaveAsync(Arg.Any<string?>(), Arg.Any<CancellationToken>()).Returns((string?)null);
 
         await viewModel.SaveAsCommand.ExecuteAsync(null);
 
-        _ = _pathPicker.Received().PickProfileToSaveAsync("ContosoWidget" + MainWindowViewModel.ProfileExtension);
+        _ = _pathPicker.Received().PickProfileToSaveAsync("ContosoWidget" + MainWindowViewModel.ProfileExtension, Arg.Any<CancellationToken>());
     }
 
     [Fact]
     public async Task SaveAs_Cancelled_WritesNothing()
     {
         MainWindowViewModel viewModel = CreateViewModel();
-        _pathPicker.PickProfileToSaveAsync(Arg.Any<string?>()).Returns((string?)null);
+        _pathPicker.PickProfileToSaveAsync(Arg.Any<string?>(), Arg.Any<CancellationToken>()).Returns((string?)null);
 
         await viewModel.SaveAsCommand.ExecuteAsync(null);
 
@@ -581,13 +581,13 @@ public sealed class MainWindowViewModelTests : IDisposable
         MainWindowViewModel viewModel = CreateViewModel();
         viewModel.Package.LoadFrom(TestPackages.CreateMinimalValid());
         string path = TempPath("Widget.msipkg.json");
-        _pathPicker.PickProfileToSaveAsync(Arg.Any<string?>()).Returns(path);
+        _pathPicker.PickProfileToSaveAsync(Arg.Any<string?>(), Arg.Any<CancellationToken>()).Returns(path);
 
         await viewModel.SaveCommand.ExecuteAsync(null);
         viewModel.Package.AppName = "Renamed";
         await viewModel.SaveCommand.ExecuteAsync(null);
 
-        _ = _pathPicker.Received(1).PickProfileToSaveAsync(Arg.Any<string?>());
+        _ = _pathPicker.Received(1).PickProfileToSaveAsync(Arg.Any<string?>(), Arg.Any<CancellationToken>());
         Assert.Equal("Renamed", MsiPackageJson.Deserialize(File.ReadAllText(path)).AppName);
     }
 
@@ -599,7 +599,7 @@ public sealed class MainWindowViewModelTests : IDisposable
         string open = TempPath("open.msipkg.json");
         viewModel.CurrentFilePath = open;
         _pathPicker
-            .PickProfileToSaveAsync(Arg.Any<string?>())
+            .PickProfileToSaveAsync(Arg.Any<string?>(), Arg.Any<CancellationToken>())
             .Returns(Path.Combine(_tempDirectory, "no-such-folder", "Widget.msipkg.json"));
 
         await viewModel.SaveAsCommand.ExecuteAsync(null);
@@ -617,7 +617,7 @@ public sealed class MainWindowViewModelTests : IDisposable
         string path = TempPath("Widget.msipkg.json");
         Directory.CreateDirectory(_tempDirectory);
         File.WriteAllText(path, MsiPackageJson.Serialize(package));
-        _pathPicker.PickProfileToOpenAsync().Returns(path);
+        _pathPicker.PickProfileToOpenAsync(Arg.Any<CancellationToken>()).Returns(path);
 
         await viewModel.OpenCommand.ExecuteAsync(null);
 
@@ -634,7 +634,7 @@ public sealed class MainWindowViewModelTests : IDisposable
         string path = TempPath("broken.msipkg.json");
         Directory.CreateDirectory(_tempDirectory);
         File.WriteAllText(path, "{ this is not JSON");
-        _pathPicker.PickProfileToOpenAsync().Returns(path);
+        _pathPicker.PickProfileToOpenAsync(Arg.Any<CancellationToken>()).Returns(path);
 
         await viewModel.OpenCommand.ExecuteAsync(null);
 
@@ -656,13 +656,13 @@ public sealed class MainWindowViewModelTests : IDisposable
         MainWindowViewModel viewModel = CreateViewModel();
         MsiPackage open = TestPackages.CreateMinimalValid();
         string openPath = WriteProfile("open.msipkg.json", MsiPackageJson.Serialize(open));
-        _pathPicker.PickProfileToOpenAsync().Returns(openPath);
+        _pathPicker.PickProfileToOpenAsync(Arg.Any<CancellationToken>()).Returns(openPath);
         await viewModel.OpenCommand.ExecuteAsync(null);
         viewModel.ValidateCommand.Execute(null);
         MsiValidationError[] problems = [.. viewModel.ValidationErrors];
 
         string brokenPath = WriteProfile("broken.msipkg.json", WithNull(TestPackages.CreateFull(), section));
-        _pathPicker.PickProfileToOpenAsync().Returns(brokenPath);
+        _pathPicker.PickProfileToOpenAsync(Arg.Any<CancellationToken>()).Returns(brokenPath);
 
         await viewModel.OpenCommand.ExecuteAsync(null);
 
@@ -679,7 +679,7 @@ public sealed class MainWindowViewModelTests : IDisposable
         // Saving half a form is legitimate, so opening it again has to be.
         MainWindowViewModel viewModel = CreateViewModel();
         string path = WriteProfile("draft.msipkg.json", """{ "appName": "Draft", "manufacturer": null }""");
-        _pathPicker.PickProfileToOpenAsync().Returns(path);
+        _pathPicker.PickProfileToOpenAsync(Arg.Any<CancellationToken>()).Returns(path);
 
         await viewModel.OpenCommand.ExecuteAsync(null);
 
@@ -703,7 +703,7 @@ public sealed class MainWindowViewModelTests : IDisposable
     {
         IProfileStore store = Substitute.For<IProfileStore>();
         store.LoadAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).ThrowsAsync(failure);
-        _pathPicker.PickProfileToOpenAsync().Returns("Widget.msipkg.json");
+        _pathPicker.PickProfileToOpenAsync(Arg.Any<CancellationToken>()).Returns("Widget.msipkg.json");
         MainWindowViewModel viewModel = CreateViewModel(store);
 
         await viewModel.OpenCommand.ExecuteAsync(null);
@@ -720,8 +720,8 @@ public sealed class MainWindowViewModelTests : IDisposable
     public async Task SavingAndOpening_EachWriteOneLineToTheLog()
     {
         string path = TempPath("Widget.msipkg.json");
-        _pathPicker.PickProfileToSaveAsync(Arg.Any<string?>()).Returns(path);
-        _pathPicker.PickProfileToOpenAsync().Returns(path);
+        _pathPicker.PickProfileToSaveAsync(Arg.Any<string?>(), Arg.Any<CancellationToken>()).Returns(path);
+        _pathPicker.PickProfileToOpenAsync(Arg.Any<CancellationToken>()).Returns(path);
         MainWindowViewModel viewModel = CreateViewModel();
         viewModel.Package.LoadFrom(TestPackages.CreateMinimalValid());
 
@@ -741,7 +741,7 @@ public sealed class MainWindowViewModelTests : IDisposable
         store.LoadAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(read.Task);
         MainWindowViewModel viewModel = CreateViewModel(store);
         viewModel.Package.AppName = "Untouched";
-        _pathPicker.PickProfileToOpenAsync().Returns("Widget.msipkg.json");
+        _pathPicker.PickProfileToOpenAsync(Arg.Any<CancellationToken>()).Returns("Widget.msipkg.json");
 
         Task open = viewModel.OpenCommand.ExecuteAsync(null);
 
@@ -782,7 +782,7 @@ public sealed class MainWindowViewModelTests : IDisposable
     {
         MainWindowViewModel viewModel = CreateViewModel();
         viewModel.Package.AppName = "Untouched";
-        _pathPicker.PickProfileToOpenAsync().Returns((string?)null);
+        _pathPicker.PickProfileToOpenAsync(Arg.Any<CancellationToken>()).Returns((string?)null);
 
         await viewModel.OpenCommand.ExecuteAsync(null);
 

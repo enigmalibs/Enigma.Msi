@@ -140,7 +140,7 @@ public sealed class BuildCoordinatorTests
 
         Received.InOrder(() =>
         {
-            _buildProgress.ShowAsync(_cancelCommand);
+            _buildProgress.ShowAsync(_cancelCommand, Arg.Any<CancellationToken>());
             _buildProgress.HideAsync();
         });
     }

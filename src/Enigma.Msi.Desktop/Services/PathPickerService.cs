@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Platform.Storage;
 using Enigma.Avalonia.Desktop.Services;
@@ -43,8 +44,10 @@ public sealed class PathPickerService : IPathPickerService
     }
 
     /// <inheritdoc />
-    public async Task<string?> PickProfileToOpenAsync()
+    public async Task<string?> PickProfileToOpenAsync(CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+
         IEnumerable<string> paths = await _fileDialogService
             .ShowOpenFileDialogAsync("Open package profile", false, string.Empty, string.Empty, ProfileFileTypes);
 
@@ -52,18 +55,26 @@ public sealed class PathPickerService : IPathPickerService
     }
 
     /// <inheritdoc />
-    public Task<string?> PickProfileToSaveAsync(string? suggestedFileName)
-        => _fileDialogService.ShowSaveFileDialogAsync(
+    public async Task<string?> PickProfileToSaveAsync(
+        string? suggestedFileName,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        return await _fileDialogService.ShowSaveFileDialogAsync(
             "Save package profile",
             string.Empty,
             suggestedFileName ?? string.Empty,
             "msipkg.json",
             true,
             ProfileFileTypes);
+    }
 
     /// <inheritdoc />
-    public async Task<string?> PickFolderAsync(string title, string? startLocation)
+    public async Task<string?> PickFolderAsync(string title, string? startLocation, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+
         IEnumerable<string> paths = await _folderDialogService
             .ShowOpenFolderDialogAsync(title, false, ExistingDirectoryOrEmpty(startLocation), string.Empty);
 
@@ -71,8 +82,10 @@ public sealed class PathPickerService : IPathPickerService
     }
 
     /// <inheritdoc />
-    public async Task<string?> PickIconAsync(string? startLocation)
+    public async Task<string?> PickIconAsync(string? startLocation, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+
         IEnumerable<string> paths = await _fileDialogService
             .ShowOpenFileDialogAsync(
                 "Select icon", false, ExistingDirectoryOrEmpty(startLocation), string.Empty, IconFileTypes);
@@ -81,8 +94,10 @@ public sealed class PathPickerService : IPathPickerService
     }
 
     /// <inheritdoc />
-    public async Task<string?> PickExecutableAsync(string? startLocation)
+    public async Task<string?> PickExecutableAsync(string? startLocation, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+
         IEnumerable<string> paths = await _fileDialogService
             .ShowOpenFileDialogAsync(
                 "Select executable", false, ExistingDirectoryOrEmpty(startLocation), string.Empty, ExecutableFileTypes);

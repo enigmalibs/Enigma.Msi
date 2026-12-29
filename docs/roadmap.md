@@ -77,7 +77,7 @@ Single registry of all tracked work items. Details live in `docs/plan/<ID>.md`; 
 | CODE-REVIEW-13D2 | [Low] ThrowIfNull guard clauses                             | DONE   | docs/plan/CODE-REVIEW-13D2.md |
 | CODE-REVIEW-17BF | [Low] Readable file-failure messages                        | DONE   | docs/plan/CODE-REVIEW-17BF.md |
 | CODE-REVIEW-1A40 | [Low] Drop ConfigureAwait(true)                             | DONE   | docs/plan/CODE-REVIEW-1A40.md |
-| CODE-REVIEW-3845 | [Low] CancellationToken on async seams                      | TODO   | docs/plan/CODE-REVIEW-3845.md |
+| CODE-REVIEW-3845 | [Low] CancellationToken on async seams                      | DONE   | docs/plan/CODE-REVIEW-3845.md |
 | CODE-REVIEW-1675 | [Low] Observe the abandoned tasks                           | TODO   | docs/plan/CODE-REVIEW-1675.md |
 | CODE-REVIEW-384A | [Low] Explicit MVVM properties                              | TODO   | docs/plan/CODE-REVIEW-384A.md |
 | CODE-REVIEW-C893 | [Low] Await process exit in tests                           | TODO   | docs/plan/CODE-REVIEW-C893.md |
