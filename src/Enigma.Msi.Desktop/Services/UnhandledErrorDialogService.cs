@@ -1,6 +1,7 @@
 using System;
 using System.Threading.Tasks;
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Enigma.Avalonia.Desktop.Controls;
@@ -34,8 +35,8 @@ public sealed class UnhandledErrorDialogService : IUnhandledErrorDialogService
         .GetGlyph(PhosphorIcon.Warning, PhosphorWeight.Regular)
         .ToGeometry();
 
-    // Every Enigma app's warning amber, as Enigma.GitClient's safety net uses it.
-    private static readonly IBrush TitleIconBrush = new SolidColorBrush(Color.Parse("#E8A33D"));
+    // The theme's warning colour, the same key the window's warning text is bound to.
+    private const string TitleIconBrushKey = "EnigmaWarningBrush";
 
     private readonly IContentDialogService _contentDialogService;
     private readonly MainWindow _window;
@@ -71,26 +72,40 @@ public sealed class UnhandledErrorDialogService : IUnhandledErrorDialogService
         // binding that outlives it too.
         var card = new UnhandledErrorCard { DataContext = new UnhandledErrorViewModel(batch) };
 
-        _ = await _contentDialogService
-            .ShowAsync(dialog =>
-            {
-                dialog.Title = "Something went wrong";
-                dialog.Content = card;
-                dialog.CloseButtonText = "Close";
-                dialog.DefaultButton = DefaultButton.Close;
-                dialog.IconData = TitleIcon;
-                dialog.IconBrush = TitleIconBrush;
+        IDisposable? iconBrush = null;
 
-                // Every size stated, none inherited: ShowAsync resets the content and the buttons but
-                // *not* the six size properties.
-                dialog.DialogWidth = double.NaN;
-                dialog.DialogHeight = double.NaN;
-                dialog.DialogMinWidth = DefaultMinWidth;
-                dialog.DialogMaxWidth = DefaultMaxWidth;
-                dialog.DialogMinHeight = 0d;
-                dialog.DialogMaxHeight = double.PositiveInfinity;
-            })
-            .ConfigureAwait(true);
+        try
+        {
+            _ = await _contentDialogService
+                .ShowAsync(dialog =>
+                {
+                    dialog.Title = "Something went wrong";
+                    dialog.Content = card;
+                    dialog.CloseButtonText = "Close";
+                    dialog.DefaultButton = DefaultButton.Close;
+                    dialog.IconData = TitleIcon;
+
+                    // Bound, so the icon follows a theme switch while the dialog is open — and disposed below,
+                    // because the host is shared and the next dialog's icon is not a warning.
+                    iconBrush = dialog.Bind(
+                        ContentDialog.IconBrushProperty,
+                        dialog.GetResourceObservable(TitleIconBrushKey));
+
+                    // Every size stated, none inherited: ShowAsync resets the content and the buttons but
+                    // *not* the six size properties.
+                    dialog.DialogWidth = double.NaN;
+                    dialog.DialogHeight = double.NaN;
+                    dialog.DialogMinWidth = DefaultMinWidth;
+                    dialog.DialogMaxWidth = DefaultMaxWidth;
+                    dialog.DialogMinHeight = 0d;
+                    dialog.DialogMaxHeight = double.PositiveInfinity;
+                })
+                .ConfigureAwait(true);
+        }
+        finally
+        {
+            iconBrush?.Dispose();
+        }
     }
 
     private bool IsBusy => !_window.IsVisible || _window.HostDialog.IsOpen || _window.HostOverlay.IsOpen;

@@ -1,15 +1,13 @@
-using System.Linq;
 using System.Threading.Tasks;
 using Avalonia.Controls;
-using Avalonia.Interactivity;
 using Avalonia.Threading;
-using Avalonia.VisualTree;
 using Enigma.Avalonia.Desktop.Controls.ContentDialog;
 using Enigma.Avalonia.Desktop.Services;
 using Enigma.Msi.Desktop.Services;
 using Enigma.Msi.Desktop.ViewModels;
 using NSubstitute;
 using Xunit;
+using static Enigma.Msi.Desktop.UnitTests.Services.DialogHost;
 
 namespace Enigma.Msi.Desktop.UnitTests.Services;
 
@@ -111,16 +109,6 @@ public sealed class QuickStartDialogServiceTests(HeadlessAvaloniaFixture headles
         Dispatcher.UIThread.RunJobs();
 
         return (window, host, shown);
-    }
-
-    private static void Click(ContentDialog host, string text)
-    {
-        Button button = host
-            .GetVisualDescendants()
-            .OfType<Button>()
-            .Single(candidate => candidate.Content as string == text);
-        button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        Dispatcher.UIThread.RunJobs();
     }
 
     private static void Complete(QuickStartViewModel viewModel)

@@ -1,6 +1,6 @@
 # CODE-REVIEW-8612 — [Low] Theme the error dialog icon
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW (single-phase, finding XAML-02, severity Low)
 **Branch:** `review/code-review-8612-theme-error-icon` — cut from the run-branch tip.
 **Run:** review/2026-12-29-review-findings-fixes
