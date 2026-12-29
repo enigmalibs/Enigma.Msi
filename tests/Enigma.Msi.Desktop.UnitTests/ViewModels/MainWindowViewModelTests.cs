@@ -51,6 +51,32 @@ public sealed class MainWindowViewModelTests : IDisposable
     // ---- gating -------------------------------------------------------------------------------
 
     [Fact]
+    public void TheWindowsState_TellsTheCommandsAndTheTitleThatDependOnIt()
+    {
+        MainWindowViewModel viewModel = CreateViewModel();
+        List<string?> told = [];
+        viewModel.PropertyChanged += (_, e) => told.Add(e.PropertyName);
+        viewModel.NewCommand.CanExecuteChanged += (_, _) => told.Add("New");
+        viewModel.OpenCommand.CanExecuteChanged += (_, _) => told.Add("Open");
+        viewModel.SaveCommand.CanExecuteChanged += (_, _) => told.Add("Save");
+        viewModel.SaveAsCommand.CanExecuteChanged += (_, _) => told.Add("SaveAs");
+        viewModel.QuickStartCommand.CanExecuteChanged += (_, _) => told.Add("QuickStart");
+        viewModel.BuildCommand.CanExecuteChanged += (_, _) => told.Add("Build");
+        viewModel.CancelBuildCommand.CanExecuteChanged += (_, _) => told.Add("Cancel");
+
+        viewModel.IsFileBusy = true;
+        Assert.Equal([nameof(viewModel.IsFileBusy), "New", "Open", "Save", "SaveAs", "QuickStart"], told);
+
+        told.Clear();
+        viewModel.IsBuilding = true;
+        Assert.Equal([nameof(viewModel.IsBuilding), "Build", "Cancel"], told);
+
+        told.Clear();
+        viewModel.CurrentFilePath = "widget.msipkg.json";
+        Assert.Equal([nameof(viewModel.CurrentFilePath), nameof(viewModel.Title)], told);
+    }
+
+    [Fact]
     public void Build_IsDisabledForAnIncompletePackage()
     {
         MainWindowViewModel viewModel = CreateViewModel();

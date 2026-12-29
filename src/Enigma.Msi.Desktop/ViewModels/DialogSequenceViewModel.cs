@@ -17,11 +17,16 @@ namespace Enigma.Msi.Desktop.ViewModels;
 /// <see cref="Dialog.Progress"/> before <see cref="Dialog.MaintenanceType"/>. A checklist would
 /// silently reorder it.
 /// </remarks>
-public sealed partial class DialogSequenceViewModel : ObservableObject
+public sealed class DialogSequenceViewModel : ObservableObject
 {
     /// <summary>Creates an empty sequence.</summary>
     public DialogSequenceViewModel()
     {
+        AddCommand = new RelayCommand(OnAdd);
+        RemoveCommand = new RelayCommand(OnRemove, () => HasSelection);
+        MoveUpCommand = new RelayCommand(OnMoveUp, () => CanMoveUp);
+        MoveDownCommand = new RelayCommand(OnMoveDown, () => CanMoveDown);
+
         Dialogs.CollectionChanged += (_, _) => Changed?.Invoke(this, EventArgs.Empty);
         PropertyChanged += (_, _) => Changed?.Invoke(this, EventArgs.Empty);
     }
@@ -38,14 +43,35 @@ public sealed partial class DialogSequenceViewModel : ObservableObject
     /// <summary>Every dialog that can be added, for the add drop-down.</summary>
     public IReadOnlyList<Dialog> AvailableDialogs { get; } = Enum.GetValues<Dialog>();
 
-    [ObservableProperty]
-    private Dialog _dialogToAdd = Dialog.Welcome;
+    /// <summary>The dialog the add button appends.</summary>
+    public Dialog DialogToAdd { get; set => SetProperty(ref field, value); } = Dialog.Welcome;
 
-    [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(RemoveCommand))]
-    [NotifyCanExecuteChangedFor(nameof(MoveUpCommand))]
-    [NotifyCanExecuteChangedFor(nameof(MoveDownCommand))]
-    private int _selectedIndex = -1;
+    /// <summary>The selected position in <see cref="Dialogs"/>, or -1 for none.</summary>
+    public int SelectedIndex
+    {
+        get;
+        set
+        {
+            if (SetProperty(ref field, value))
+            {
+                RemoveCommand.NotifyCanExecuteChanged();
+                MoveUpCommand.NotifyCanExecuteChanged();
+                MoveDownCommand.NotifyCanExecuteChanged();
+            }
+        }
+    } = -1;
+
+    /// <summary>Appends <see cref="DialogToAdd"/> and selects it.</summary>
+    public RelayCommand AddCommand { get; }
+
+    /// <summary>Removes the selected dialog.</summary>
+    public RelayCommand RemoveCommand { get; }
+
+    /// <summary>Moves the selected dialog one place earlier.</summary>
+    public RelayCommand MoveUpCommand { get; }
+
+    /// <summary>Moves the selected dialog one place later.</summary>
+    public RelayCommand MoveDownCommand { get; }
 
     /// <summary>Replaces the sequence with <paramref name="dialogs"/>.</summary>
     /// <param name="dialogs">The sequence to show, in order.</param>
@@ -68,15 +94,13 @@ public sealed partial class DialogSequenceViewModel : ObservableObject
     /// <returns>A copy of the sequence, in order.</returns>
     public List<Dialog> ToModel() => [.. Dialogs];
 
-    [RelayCommand]
-    private void Add()
+    private void OnAdd()
     {
         Dialogs.Add(DialogToAdd);
         SelectedIndex = Dialogs.Count - 1;
     }
 
-    [RelayCommand(CanExecute = nameof(HasSelection))]
-    private void Remove()
+    private void OnRemove()
     {
         int index = SelectedIndex;
         Dialogs.RemoveAt(index);
@@ -84,16 +108,14 @@ public sealed partial class DialogSequenceViewModel : ObservableObject
         SelectedIndex = Dialogs.Count == 0 ? -1 : Math.Min(index, Dialogs.Count - 1);
     }
 
-    [RelayCommand(CanExecute = nameof(CanMoveUp))]
-    private void MoveUp()
+    private void OnMoveUp()
     {
         int index = SelectedIndex;
         Dialogs.Move(index, index - 1);
         SelectedIndex = index - 1;
     }
 
-    [RelayCommand(CanExecute = nameof(CanMoveDown))]
-    private void MoveDown()
+    private void OnMoveDown()
     {
         int index = SelectedIndex;
         Dialogs.Move(index, index + 1);

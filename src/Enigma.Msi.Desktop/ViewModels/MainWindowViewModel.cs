@@ -21,7 +21,7 @@ namespace Enigma.Msi.Desktop.ViewModels;
 /// The window: the file commands around the form, and the validate/build/cancel cycle. It holds the state and
 /// decides; reading files, running a build and showing dialogs are its collaborators' work.
 /// </summary>
-public sealed partial class MainWindowViewModel : ObservableObject
+public sealed class MainWindowViewModel : ObservableObject
 {
     /// <summary>Extension of a saved package profile, including the leading dot.</summary>
     public const string ProfileExtension = ".msipkg.json";
@@ -35,26 +35,6 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     private CancellationTokenSource? _buildCancellation;
     private bool _startupQuickStartOffered;
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Title))]
-    private string? _currentFilePath;
-
-    [ObservableProperty]
-    private string _statusMessage = "Ready.";
-
-    [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(BuildCommand))]
-    [NotifyCanExecuteChangedFor(nameof(CancelBuildCommand))]
-    private bool _isBuilding;
-
-    [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(NewCommand))]
-    [NotifyCanExecuteChangedFor(nameof(OpenCommand))]
-    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
-    [NotifyCanExecuteChangedFor(nameof(SaveAsCommand))]
-    [NotifyCanExecuteChangedFor(nameof(QuickStartCommand))]
-    private bool _isFileBusy;
 
     /// <summary>Creates the window's ViewModel.</summary>
     /// <param name="package">The form this window edits.</param>
@@ -82,6 +62,18 @@ public sealed partial class MainWindowViewModel : ObservableObject
         _dialogs = dialogs ?? throw new ArgumentNullException(nameof(dialogs));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
 
+        NewCommand = new RelayCommand(OnNew, () => CanReplacePackage);
+        OpenCommand = new AsyncRelayCommand(OnOpenAsync, () => CanReplacePackage);
+        SaveCommand = new AsyncRelayCommand(OnSaveAsync, () => CanReplacePackage);
+        SaveAsCommand = new AsyncRelayCommand(OnSaveAsAsync, () => CanReplacePackage);
+        ValidateCommand = new RelayCommand(OnValidate);
+        BuildCommand = new AsyncRelayCommand(OnBuildAsync, () => CanBuild);
+        CancelBuildCommand = new RelayCommand(OnCancelBuild, () => CanCancelBuild);
+        ClearLogCommand = new RelayCommand(OnClearLog);
+        ShowAboutCommand = new AsyncRelayCommand(OnShowAboutAsync);
+        QuickStartCommand = new AsyncRelayCommand(OnQuickStartAsync, () => CanReplacePackage);
+        ShowQuickStartOnStartupCommand = new AsyncRelayCommand(OnShowQuickStartOnStartupAsync);
+
         ValidationErrors.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasValidationErrors));
 
         // As-you-type gating: only the in-memory rules, never the disk ones — that separation is
@@ -92,6 +84,90 @@ public sealed partial class MainWindowViewModel : ObservableObject
             BuildCommand.NotifyCanExecuteChanged();
         };
     }
+
+    /// <summary>The open profile's path, or <see langword="null"/> for a package that was never saved.</summary>
+    public string? CurrentFilePath
+    {
+        get;
+        set
+        {
+            if (SetProperty(ref field, value))
+            {
+                OnPropertyChanged(nameof(Title));
+            }
+        }
+    }
+
+    /// <summary>The status line: what happened last.</summary>
+    public string StatusMessage { get; set => SetProperty(ref field, value); } = "Ready.";
+
+    /// <summary>Whether a build is running.</summary>
+    public bool IsBuilding
+    {
+        get;
+        set
+        {
+            if (SetProperty(ref field, value))
+            {
+                BuildCommand.NotifyCanExecuteChanged();
+                CancelBuildCommand.NotifyCanExecuteChanged();
+            }
+        }
+    }
+
+    /// <summary>Whether a profile is being read or written.</summary>
+    public bool IsFileBusy
+    {
+        get;
+        set
+        {
+            if (SetProperty(ref field, value))
+            {
+                NewCommand.NotifyCanExecuteChanged();
+                OpenCommand.NotifyCanExecuteChanged();
+                SaveCommand.NotifyCanExecuteChanged();
+                SaveAsCommand.NotifyCanExecuteChanged();
+                QuickStartCommand.NotifyCanExecuteChanged();
+            }
+        }
+    }
+
+    /// <summary>Starts a new, empty package. Discards whatever is in the form.</summary>
+    public RelayCommand NewCommand { get; }
+
+    /// <summary>Opens a <c>.msipkg.json</c> profile into the form.</summary>
+    public AsyncRelayCommand OpenCommand { get; }
+
+    /// <summary>Saves to the open profile, asking for a path the first time.</summary>
+    public AsyncRelayCommand SaveCommand { get; }
+
+    /// <summary>Saves to a profile path the user chooses.</summary>
+    public AsyncRelayCommand SaveAsCommand { get; }
+
+    /// <summary>Reports every problem with the package, without touching the worker.</summary>
+    public RelayCommand ValidateCommand { get; }
+
+    /// <summary>Validates, runs the pre-flight check, then builds the MSI through the worker.</summary>
+    public AsyncRelayCommand BuildCommand { get; }
+
+    /// <summary>Cancels the running build, killing the worker and its children.</summary>
+    public RelayCommand CancelBuildCommand { get; }
+
+    /// <summary>Empties the build log.</summary>
+    public RelayCommand ClearLogCommand { get; }
+
+    /// <summary>Shows the About dialog.</summary>
+    public AsyncRelayCommand ShowAboutCommand { get; }
+
+    /// <summary>
+    /// Asks the eight quick-start questions and fills the form from the answers.
+    /// </summary>
+    public AsyncRelayCommand QuickStartCommand { get; }
+
+    /// <summary>
+    /// Offers the quick start once, when the app opens on nothing.
+    /// </summary>
+    public AsyncRelayCommand ShowQuickStartOnStartupCommand { get; }
 
     /// <summary>The form holding the package being edited.</summary>
     public PackageEditorViewModel Package { get; }
@@ -121,9 +197,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         ? "Enigma.Msi — new package"
         : $"Enigma.Msi — {Path.GetFileName(CurrentFilePath)}";
 
-    /// <summary>Starts a new, empty package. Discards whatever is in the form.</summary>
-    [RelayCommand(CanExecute = nameof(CanReplacePackage))]
-    private void New()
+    private void OnNew()
     {
         Package.Reset();
         ValidationErrors.Clear();
@@ -132,9 +206,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         StatusMessage = "New package.";
     }
 
-    /// <summary>Opens a <c>.msipkg.json</c> profile into the form.</summary>
-    [RelayCommand(CanExecute = nameof(CanReplacePackage))]
-    private async Task OpenAsync()
+    private async Task OnOpenAsync()
     {
         if (await _pathPicker.PickProfileToOpenAsync() is not { } path)
         {
@@ -166,22 +238,18 @@ public sealed partial class MainWindowViewModel : ObservableObject
         }
     }
 
-    /// <summary>Saves to the open profile, asking for a path the first time.</summary>
-    [RelayCommand(CanExecute = nameof(CanReplacePackage))]
-    private async Task SaveAsync()
+    private async Task OnSaveAsync()
     {
         if (CurrentFilePath is not { } path)
         {
-            await SaveAsAsync();
+            await OnSaveAsAsync();
             return;
         }
 
         await WriteProfileAsync(path);
     }
 
-    /// <summary>Saves to a profile path the user chooses.</summary>
-    [RelayCommand(CanExecute = nameof(CanReplacePackage))]
-    private async Task SaveAsAsync()
+    private async Task OnSaveAsAsync()
     {
         if (await _pathPicker.PickProfileToSaveAsync(SuggestedFileName()) is not { } path)
         {
@@ -191,9 +259,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         await WriteProfileAsync(path);
     }
 
-    /// <summary>Reports every problem with the package, without touching the worker.</summary>
-    [RelayCommand]
-    private void Validate()
+    private void OnValidate()
     {
         int count = RefreshValidationErrors();
 
@@ -208,9 +274,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         _dialogs.Notify("Not valid", FormatProblemCount(count), InfoBarSeverity.Error);
     }
 
-    /// <summary>Validates, runs the pre-flight check, then builds the MSI through the worker.</summary>
-    [RelayCommand(CanExecute = nameof(CanBuild))]
-    private async Task BuildAsync()
+    private async Task OnBuildAsync()
     {
         int problems = RefreshValidationErrors();
 
@@ -253,27 +317,17 @@ public sealed partial class MainWindowViewModel : ObservableObject
         ReportOutcome(outcome);
     }
 
-    /// <summary>Cancels the running build, killing the worker and its children.</summary>
-    [RelayCommand(CanExecute = nameof(CanCancelBuild))]
-    private void CancelBuild()
+    private void OnCancelBuild()
     {
         StatusMessage = "Cancelling…";
         _buildCancellation?.Cancel();
     }
 
-    /// <summary>Empties the build log.</summary>
-    [RelayCommand]
-    private void ClearLog() => BuildLog.Clear();
+    private void OnClearLog() => BuildLog.Clear();
 
-    /// <summary>Shows the About dialog.</summary>
-    [RelayCommand]
-    private Task ShowAboutAsync() => _dialogs.ShowAboutAsync();
+    private Task OnShowAboutAsync() => _dialogs.ShowAboutAsync();
 
-    /// <summary>
-    /// Asks the eight quick-start questions and fills the form from the answers.
-    /// </summary>
-    [RelayCommand(CanExecute = nameof(CanReplacePackage))]
-    private async Task QuickStartAsync()
+    private async Task OnQuickStartAsync()
     {
         if (await _dialogs.ShowQuickStartAsync() is not { } settings)
         {
@@ -294,16 +348,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
         _logger.LogInformation("Applied the quick start for {AppName}.", settings.AppName);
     }
 
-    /// <summary>
-    /// Offers the quick start once, when the app opens on nothing.
-    /// </summary>
-    /// <remarks>
-    /// Invoked from the window's <c>Opened</c> event, which is the only honest trigger: a ViewModel has
-    /// no notion of being shown. Once only, and never over work — so it cannot interrupt someone who
-    /// already has a package in front of them.
-    /// </remarks>
-    [RelayCommand]
-    private async Task ShowQuickStartOnStartupAsync()
+    // Invoked from the window's Opened event, which is the only honest trigger: a ViewModel has
+    // no notion of being shown. Once only, and never over work — so it cannot interrupt someone who
+    // already has a package in front of them.
+    private async Task OnShowQuickStartOnStartupAsync()
     {
         if (_startupQuickStartOffered || Package.HasData || CurrentFilePath is not null)
         {
@@ -313,7 +361,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         _startupQuickStartOffered = true;
 
         // The same path as the toolbar command, which on an empty form never asks for confirmation.
-        await QuickStartAsync();
+        await OnQuickStartAsync();
     }
 
     // While a profile is being read or written, nothing else may replace the package or the open path: a New

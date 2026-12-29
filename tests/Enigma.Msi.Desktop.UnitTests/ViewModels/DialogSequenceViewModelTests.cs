@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Enigma.Msi.Desktop.ViewModels;
 using Enigma.Msi.Model;
 using Xunit;
@@ -132,6 +133,21 @@ public sealed class DialogSequenceViewModelTests
 
         Assert.Equal(new[] { Dialog.InstallDir, Dialog.Welcome, Dialog.Exit }, viewModel.ToModel());
         Assert.Equal(1, viewModel.SelectedIndex);
+    }
+
+    [Fact]
+    public void SelectedIndex_TellsTheThreeButtonsThatDependOnIt()
+    {
+        var sequence = new DialogSequenceViewModel();
+        sequence.Load([Dialog.Welcome, Dialog.Exit]);
+        List<string> told = [];
+        sequence.RemoveCommand.CanExecuteChanged += (_, _) => told.Add("Remove");
+        sequence.MoveUpCommand.CanExecuteChanged += (_, _) => told.Add("MoveUp");
+        sequence.MoveDownCommand.CanExecuteChanged += (_, _) => told.Add("MoveDown");
+
+        sequence.SelectedIndex = 1;
+
+        Assert.Equal(["Remove", "MoveUp", "MoveDown"], told);
     }
 
     [Fact]

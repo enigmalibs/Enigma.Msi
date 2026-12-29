@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Enigma.Msi.Desktop.Services;
@@ -192,6 +193,52 @@ public sealed class QuickStartViewModelTests
 
         viewModel.Version = "2.0.0";
         Assert.Equal("Widget.2.0.0", viewModel.MsiFilename);
+    }
+
+    [Theory]
+    [InlineData(nameof(QuickStartViewModel.AppName))]
+    [InlineData(nameof(QuickStartViewModel.Version))]
+    [InlineData(nameof(QuickStartViewModel.Manufacturer))]
+    [InlineData(nameof(QuickStartViewModel.OutputPath))]
+    [InlineData(nameof(QuickStartViewModel.IconPath))]
+    [InlineData(
+        nameof(QuickStartViewModel.MsiFilename),
+        nameof(QuickStartViewModel.MsiFilenameError),
+        nameof(QuickStartViewModel.HasMsiFilenameError))]
+    [InlineData(
+        nameof(QuickStartViewModel.ReleasePath),
+        nameof(QuickStartViewModel.ExecutableRelativePath),
+        nameof(QuickStartViewModel.ExecutableError),
+        nameof(QuickStartViewModel.HasExecutableError))]
+    [InlineData(
+        nameof(QuickStartViewModel.ExecutablePath),
+        nameof(QuickStartViewModel.ExecutableRelativePath),
+        nameof(QuickStartViewModel.ExecutableError),
+        nameof(QuickStartViewModel.HasExecutableError))]
+    public void EveryAnswer_TellsWhatIsComputedFromIt(string answer, params string[] dependents)
+    {
+        QuickStartViewModel viewModel = CreateViewModel();
+        var changed = new List<string?>();
+        viewModel.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+        typeof(QuickStartViewModel).GetProperty(answer)!.SetValue(viewModel, "something else");
+
+        Assert.Superset(
+            new HashSet<string?> { answer, nameof(QuickStartViewModel.CanApply) }.Union(dependents).ToHashSet(),
+            changed.ToHashSet());
+    }
+
+    [Fact]
+    public void ReleasePath_TellsTheTwoBrowseButtonsItGates()
+    {
+        QuickStartViewModel viewModel = CreateViewModel();
+        List<string> told = [];
+        viewModel.BrowseIconCommand.CanExecuteChanged += (_, _) => told.Add("Icon");
+        viewModel.BrowseExecutableCommand.CanExecuteChanged += (_, _) => told.Add("Executable");
+
+        viewModel.ReleasePath = @"C:\drops\Widget";
+
+        Assert.Equal(["Icon", "Executable"], told);
     }
 
     [Fact]

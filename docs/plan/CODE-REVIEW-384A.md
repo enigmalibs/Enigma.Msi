@@ -1,6 +1,6 @@
 # CODE-REVIEW-384A — [Low] Explicit MVVM properties
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW (single-phase, finding MVVM-01, severity Low)
 **Branch:** `review/code-review-384a-explicit-mvvm` — cut from the run-branch tip.
 **Run:** review/2026-12-29-review-findings-fixes
