@@ -1,6 +1,6 @@
 # CODE-REVIEW-FDE1 — [Medium] Split MainWindowViewModel
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW (single-phase, finding SOLID-01, severity Medium)
 **Branch:** `review/code-review-fde1-split-main-viewmodel` — cut from the run-branch tip.
 **Run:** review/2026-12-29-review-findings-fixes

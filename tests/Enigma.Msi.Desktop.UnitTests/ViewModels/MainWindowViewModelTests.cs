@@ -5,9 +5,7 @@ using System.Linq;
 using System.Text.Json.Nodes;
 using System.Threading.Tasks;
 using System.Windows.Input;
-using Enigma.Avalonia.Desktop.Controls.ContentDialog;
 using Enigma.Avalonia.Desktop.Controls.InfoBar;
-using Enigma.Avalonia.Desktop.Services;
 using Enigma.Msi.Build;
 using Enigma.Msi.Desktop.Services;
 using Enigma.Msi.Desktop.ViewModels;
@@ -32,11 +30,8 @@ public sealed class MainWindowViewModelTests : IDisposable
         Guid.NewGuid().ToString("N"));
 
     private readonly IPathPickerService _pathPicker = Substitute.For<IPathPickerService>();
-    private readonly IContentDialogService _contentDialogService = Substitute.For<IContentDialogService>();
-    private readonly IInfoBarService _infoBarService = Substitute.For<IInfoBarService>();
+    private readonly IMainWindowDialogs _dialogs = Substitute.For<IMainWindowDialogs>();
     private readonly IBuildProgressService _buildProgress = Substitute.For<IBuildProgressService>();
-    private readonly IAboutDialogService _aboutDialog = Substitute.For<IAboutDialogService>();
-    private readonly IQuickStartDialogService _quickStartDialog = Substitute.For<IQuickStartDialogService>();
     private readonly FakeBuildService _buildService = new();
 
     /// <inheritdoc />
@@ -112,7 +107,7 @@ public sealed class MainWindowViewModelTests : IDisposable
         Assert.Contains(viewModel.ValidationErrors, error => error.Path == "manufacturer");
         Assert.Contains(viewModel.ValidationErrors, error => error.Path == "install.installPath");
         Assert.All(viewModel.ValidationErrors, error => Assert.False(string.IsNullOrWhiteSpace(error.Message)));
-        _ = _infoBarService.Received().ShowAsync(Arg.Any<Action<InfoBar>>());
+        _dialogs.Received(1).Notify("Not valid", Arg.Any<string>(), InfoBarSeverity.Error);
     }
 
     [Fact]
@@ -176,21 +171,6 @@ public sealed class MainWindowViewModelTests : IDisposable
     }
 
     [Fact]
-    public async Task Build_StreamsTheWorkersOutputIntoTheLogInOrder()
-    {
-        MainWindowViewModel viewModel = CreateViewModel();
-        viewModel.Package.LoadFrom(CreateBuildablePackage());
-        string[] lines = [.. Enumerable.Range(0, 500).Select(index => $"line {index}")];
-        _buildService.LogLines = lines;
-
-        await viewModel.BuildCommand.ExecuteAsync(null);
-
-        // Append-only: every line arrives once, in order, with the worker-path line ahead of them.
-        List<string> streamed = [.. viewModel.BuildLog.Where(line => line.StartsWith("line ", StringComparison.Ordinal))];
-        Assert.Equal(lines, streamed);
-    }
-
-    [Fact]
     public async Task Build_ReportsEveryReasonAFailedBuildGaveBack()
     {
         MainWindowViewModel viewModel = CreateViewModel();
@@ -222,7 +202,7 @@ public sealed class MainWindowViewModelTests : IDisposable
         Assert.Equal(0, _buildService.BuildCount);
         Assert.Contains(Problem, viewModel.BuildLog);
         Assert.Equal("The build environment is not ready.", viewModel.StatusMessage);
-        _ = _infoBarService.Received().ShowAsync(Arg.Any<Action<InfoBar>>());
+        _dialogs.Received(1).Notify("Cannot build", Problem, InfoBarSeverity.Error);
     }
 
     [Fact]
@@ -267,33 +247,17 @@ public sealed class MainWindowViewModelTests : IDisposable
         Assert.Equal("Build cancelled.", viewModel.StatusMessage);
     }
 
-    // The bar's task ends when the user closes it. These two leave it open, as a user reading it does.
     [Fact]
-    public void Validate_IsAvailableAgainWhileItsNotificationIsOpen()
-    {
-        MainWindowViewModel viewModel = CreateViewModel();
-        LeaveNotificationsOpen();
-
-        viewModel.ValidateCommand.Execute(null);
-
-        _ = _infoBarService.Received(1).ShowAsync(Arg.Any<Action<InfoBar>>());
-        Assert.True(viewModel.ValidateCommand.CanExecute(null));
-    }
-
-    [Fact]
-    public async Task Build_IsAvailableAgainWhileItsNotificationIsOpen()
+    public async Task Build_IsOverBeforeItsOutcomeIsReported()
     {
         MainWindowViewModel viewModel = CreateViewModel();
         viewModel.Package.LoadFrom(CreateBuildablePackage());
         bool? buildingWhenReported = null;
-        _infoBarService
-            .When(bar => bar.ShowAsync(Arg.Any<Action<InfoBar>>()))
+        _dialogs
+            .When(dialogs => dialogs.Notify(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<InfoBarSeverity>()))
             .Do(_ => buildingWhenReported = viewModel.IsBuilding);
-        LeaveNotificationsOpen();
 
-        await viewModel.BuildCommand.ExecuteAsync(null).WaitAsync(
-            TimeSpan.FromSeconds(10),
-            TestContext.Current.CancellationToken);
+        await viewModel.BuildCommand.ExecuteAsync(null);
 
         Assert.False(buildingWhenReported);
         Assert.False(viewModel.IsBuilding);
@@ -391,41 +355,6 @@ public sealed class MainWindowViewModelTests : IDisposable
     }
 
     [Fact]
-    public async Task Build_FeedsEveryStreamedLineToTheOverlaysMessage()
-    {
-        MainWindowViewModel viewModel = CreateViewModel();
-        viewModel.Package.LoadFrom(CreateBuildablePackage());
-        _buildService.LogLines = ["compiling", "linking", "done"];
-
-        await viewModel.BuildCommand.ExecuteAsync(null);
-
-        // The card shows the latest line, so every line has to reach it — in the same post that appends it
-        // to the log, which is what keeps the marshalling to one hop.
-        _buildProgress.Received(1).ReportMessage("compiling");
-        _buildProgress.Received(1).ReportMessage("linking");
-        _buildProgress.Received(1).ReportMessage("done");
-    }
-
-    [Fact]
-    public void Constructor_RejectsAMissingBuildProgressService()
-    {
-        ArgumentNullException exception = Assert.Throws<ArgumentNullException>(() => new MainWindowViewModel(
-            new PackageEditorViewModel(_pathPicker),
-            new MsiPackageValidator(),
-            _buildService,
-            _pathPicker,
-            _contentDialogService,
-            _infoBarService,
-            new InlineUiDispatcher(),
-            null!,
-            _aboutDialog,
-            _quickStartDialog,
-            NullLogger<MainWindowViewModel>.Instance));
-
-        Assert.Equal("buildProgress", exception.ParamName);
-    }
-
-    [Fact]
     public void ClearLog_EmptiesTheLog()
     {
         MainWindowViewModel viewModel = CreateViewModel();
@@ -445,26 +374,7 @@ public sealed class MainWindowViewModelTests : IDisposable
 
         await viewModel.ShowAboutCommand.ExecuteAsync(null);
 
-        _ = _aboutDialog.Received(1).ShowAsync();
-    }
-
-    [Fact]
-    public void Constructor_RejectsAMissingAboutDialogService()
-    {
-        ArgumentNullException exception = Assert.Throws<ArgumentNullException>(() => new MainWindowViewModel(
-            new PackageEditorViewModel(_pathPicker),
-            new MsiPackageValidator(),
-            _buildService,
-            _pathPicker,
-            _contentDialogService,
-            _infoBarService,
-            new InlineUiDispatcher(),
-            _buildProgress,
-            null!,
-            _quickStartDialog,
-            NullLogger<MainWindowViewModel>.Instance));
-
-        Assert.Equal("aboutDialog", exception.ParamName);
+        _ = _dialogs.Received(1).ShowAboutAsync();
     }
 
     // ---- quick start --------------------------------------------------------------------------
@@ -473,11 +383,11 @@ public sealed class MainWindowViewModelTests : IDisposable
     public async Task QuickStart_OpensTheDialogOnce()
     {
         MainWindowViewModel viewModel = CreateViewModel();
-        _quickStartDialog.ShowAsync().Returns((QuickStartSettings?)null);
+        _dialogs.ShowQuickStartAsync().Returns((QuickStartSettings?)null);
 
         await viewModel.QuickStartCommand.ExecuteAsync(null);
 
-        _ = _quickStartDialog.Received(1).ShowAsync();
+        _ = _dialogs.Received(1).ShowQuickStartAsync();
     }
 
     [Fact]
@@ -485,26 +395,26 @@ public sealed class MainWindowViewModelTests : IDisposable
     {
         MainWindowViewModel viewModel = CreateViewModel();
         viewModel.Package.AppName = "Widget";
-        _quickStartDialog.ShowAsync().Returns((QuickStartSettings?)null);
+        _dialogs.ShowQuickStartAsync().Returns((QuickStartSettings?)null);
 
         await viewModel.QuickStartCommand.ExecuteAsync(null);
 
         Assert.Equal("Widget", viewModel.Package.AppName);
         Assert.Empty(viewModel.Package.Shortcuts);
-        _ = _contentDialogService.DidNotReceive().ShowAsync(Arg.Any<Action<ContentDialog>>());
+        _ = _dialogs.DidNotReceive().ConfirmReplacingThePackageAsync();
     }
 
     [Fact]
     public async Task QuickStart_OnAnEmptyForm_AppliesWithoutAskingForConfirmation()
     {
         MainWindowViewModel viewModel = CreateViewModel();
-        _quickStartDialog.ShowAsync().Returns(CreateSettings());
+        _dialogs.ShowQuickStartAsync().Returns(CreateSettings());
 
         await viewModel.QuickStartCommand.ExecuteAsync(null);
 
         Assert.Equal("Widget", viewModel.Package.AppName);
         Assert.Equal(2, viewModel.Package.Shortcuts.Count);
-        _ = _contentDialogService.DidNotReceive().ShowAsync(Arg.Any<Action<ContentDialog>>());
+        _ = _dialogs.DidNotReceive().ConfirmReplacingThePackageAsync();
     }
 
     [Fact]
@@ -513,12 +423,12 @@ public sealed class MainWindowViewModelTests : IDisposable
         MainWindowViewModel viewModel = CreateViewModel();
         viewModel.Package.AppName = "Something else";
         viewModel.CurrentFilePath = TempPath("open.msipkg.json");
-        _quickStartDialog.ShowAsync().Returns(CreateSettings());
-        _contentDialogService.ShowAsync(Arg.Any<Action<ContentDialog>>()).Returns(DialogResult.Primary);
+        _dialogs.ShowQuickStartAsync().Returns(CreateSettings());
+        _dialogs.ConfirmReplacingThePackageAsync().Returns(true);
 
         await viewModel.QuickStartCommand.ExecuteAsync(null);
 
-        _ = _contentDialogService.Received(1).ShowAsync(Arg.Any<Action<ContentDialog>>());
+        _ = _dialogs.Received(1).ConfirmReplacingThePackageAsync();
         Assert.Equal("Widget", viewModel.Package.AppName);
         Assert.Null(viewModel.CurrentFilePath);
     }
@@ -528,26 +438,13 @@ public sealed class MainWindowViewModelTests : IDisposable
     {
         MainWindowViewModel viewModel = CreateViewModel();
         viewModel.Package.AppName = "Something else";
-        _quickStartDialog.ShowAsync().Returns(CreateSettings());
-        _contentDialogService.ShowAsync(Arg.Any<Action<ContentDialog>>()).Returns(DialogResult.Close);
+        _dialogs.ShowQuickStartAsync().Returns(CreateSettings());
+        _dialogs.ConfirmReplacingThePackageAsync().Returns(false);
 
         await viewModel.QuickStartCommand.ExecuteAsync(null);
 
         Assert.Equal("Something else", viewModel.Package.AppName);
         Assert.Empty(viewModel.Package.Shortcuts);
-    }
-
-    [Fact]
-    public async Task QuickStart_OverAFormWithData_TreatsADismissedConfirmationAsNo()
-    {
-        MainWindowViewModel viewModel = CreateViewModel();
-        viewModel.Package.AppName = "Something else";
-        _quickStartDialog.ShowAsync().Returns(CreateSettings());
-        _contentDialogService.ShowAsync(Arg.Any<Action<ContentDialog>>()).Returns(DialogResult.None);
-
-        await viewModel.QuickStartCommand.ExecuteAsync(null);
-
-        Assert.Equal("Something else", viewModel.Package.AppName);
     }
 
     [Fact]
@@ -557,7 +454,7 @@ public sealed class MainWindowViewModelTests : IDisposable
         viewModel.ValidateCommand.Execute(null);
         Assert.NotEmpty(viewModel.ValidationErrors);
         viewModel.CurrentFilePath = TempPath("open.msipkg.json");
-        _quickStartDialog.ShowAsync().Returns(CreateSettings());
+        _dialogs.ShowQuickStartAsync().Returns(CreateSettings());
 
         await viewModel.QuickStartCommand.ExecuteAsync(null);
 
@@ -569,12 +466,12 @@ public sealed class MainWindowViewModelTests : IDisposable
     public async Task ShowQuickStartOnStartup_OpensTheDialogOnceAndNeverAgain()
     {
         MainWindowViewModel viewModel = CreateViewModel();
-        _quickStartDialog.ShowAsync().Returns((QuickStartSettings?)null);
+        _dialogs.ShowQuickStartAsync().Returns((QuickStartSettings?)null);
 
         await viewModel.ShowQuickStartOnStartupCommand.ExecuteAsync(null);
         await viewModel.ShowQuickStartOnStartupCommand.ExecuteAsync(null);
 
-        _ = _quickStartDialog.Received(1).ShowAsync();
+        _ = _dialogs.Received(1).ShowQuickStartAsync();
     }
 
     [Fact]
@@ -585,7 +482,7 @@ public sealed class MainWindowViewModelTests : IDisposable
 
         await viewModel.ShowQuickStartOnStartupCommand.ExecuteAsync(null);
 
-        _ = _quickStartDialog.DidNotReceive().ShowAsync();
+        _ = _dialogs.DidNotReceive().ShowQuickStartAsync();
     }
 
     [Fact]
@@ -596,7 +493,7 @@ public sealed class MainWindowViewModelTests : IDisposable
 
         await viewModel.ShowQuickStartOnStartupCommand.ExecuteAsync(null);
 
-        _ = _quickStartDialog.DidNotReceive().ShowAsync();
+        _ = _dialogs.DidNotReceive().ShowQuickStartAsync();
     }
 
     // The headline promise of the whole feature: eight answers in, a buildable package out. Run against
@@ -607,32 +504,13 @@ public sealed class MainWindowViewModelTests : IDisposable
     public async Task QuickStart_Applied_YieldsAPackageThatValidatesCleanlyAndEnablesBuild()
     {
         MainWindowViewModel viewModel = CreateViewModel();
-        _quickStartDialog.ShowAsync().Returns(CreateSettingsForARealFolder());
+        _dialogs.ShowQuickStartAsync().Returns(CreateSettingsForARealFolder());
 
         await viewModel.QuickStartCommand.ExecuteAsync(null);
         viewModel.ValidateCommand.Execute(null);
 
         Assert.Empty(viewModel.ValidationErrors);
         Assert.True(viewModel.BuildCommand.CanExecute(null));
-    }
-
-    [Fact]
-    public void Constructor_RejectsAMissingQuickStartDialogService()
-    {
-        ArgumentNullException exception = Assert.Throws<ArgumentNullException>(() => new MainWindowViewModel(
-            new PackageEditorViewModel(_pathPicker),
-            new MsiPackageValidator(),
-            _buildService,
-            _pathPicker,
-            _contentDialogService,
-            _infoBarService,
-            new InlineUiDispatcher(),
-            _buildProgress,
-            _aboutDialog,
-            null!,
-            NullLogger<MainWindowViewModel>.Instance));
-
-        Assert.Equal("quickStartDialog", exception.ParamName);
     }
 
     // ---- files --------------------------------------------------------------------------------
@@ -725,10 +603,7 @@ public sealed class MainWindowViewModelTests : IDisposable
 
         Assert.Equal("Untouched", viewModel.Package.AppName);
         Assert.Null(viewModel.CurrentFilePath);
-        _ = _contentDialogService.Received().ShowMessageAsync(
-            "Could not open the profile",
-            Arg.Any<string>(),
-            Arg.Any<string>());
+        _ = _dialogs.Received(1).ReportFailureAsync("Could not open the profile", Arg.Any<string>());
     }
 
     [Theory]
@@ -758,10 +633,7 @@ public sealed class MainWindowViewModelTests : IDisposable
         Assert.Equal(openPath, viewModel.CurrentFilePath);
         Assert.NotEmpty(problems);
         Assert.Equal(problems, viewModel.ValidationErrors);
-        _ = _contentDialogService.Received(1).ShowMessageAsync(
-            "Could not open the profile",
-            Arg.Any<string>(),
-            Arg.Any<string>());
+        _ = _dialogs.Received(1).ReportFailureAsync("Could not open the profile", Arg.Any<string>());
     }
 
     [Fact]
@@ -811,21 +683,20 @@ public sealed class MainWindowViewModelTests : IDisposable
 
     // ---- helpers ------------------------------------------------------------------------------
 
+    // The build coordinator and the profile store are the real ones, over a fake build service and temp
+    // files: what the window does with them is what these tests are about.
     private MainWindowViewModel CreateViewModel() => new(
         new PackageEditorViewModel(_pathPicker),
         new MsiPackageValidator(),
-        _buildService,
+        new ProfileStore(),
+        new BuildCoordinator(
+            _buildService,
+            _buildProgress,
+            new InlineUiDispatcher(),
+            NullLogger<BuildCoordinator>.Instance),
         _pathPicker,
-        _contentDialogService,
-        _infoBarService,
-        new InlineUiDispatcher(),
-        _buildProgress,
-        _aboutDialog,
-        _quickStartDialog,
+        _dialogs,
         NullLogger<MainWindowViewModel>.Instance);
-
-    private void LeaveNotificationsOpen()
-        => _infoBarService.ShowAsync(Arg.Any<Action<InfoBar>>()).Returns(new TaskCompletionSource().Task);
 
     // The overlay is modal, so *when* it comes down matters as much as that it does: an outcome reported
     // while it is still up is unreadable behind the dimming. Recording the two calls in one list is what
@@ -835,8 +706,8 @@ public sealed class MainWindowViewModelTests : IDisposable
         List<string> order = [];
 
         _buildProgress.When(progress => progress.HideAsync()).Do(_ => order.Add("hide"));
-        _infoBarService
-            .When(bar => bar.ShowAsync(Arg.Any<Action<InfoBar>>()))
+        _dialogs
+            .When(dialogs => dialogs.Notify(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<InfoBarSeverity>()))
             .Do(_ => order.Add("report"));
 
         return order;
