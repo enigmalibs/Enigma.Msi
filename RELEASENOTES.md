@@ -23,6 +23,8 @@ no version of it was ever pushed to a feed.
   `%LOCALAPPDATA%\Enigma.Msi\logs` (`~/.local/share/Enigma.Msi/logs` on Linux), and its size is limited.
 - **Build and Validate are available again at once.** Both stayed disabled until the notification with
   their outcome was closed.
+- **A long build log no longer slows the window down.** The log pane draws only the lines in view, and a line
+  wider than the pane can be scrolled to instead of being cut off.
 - **A slow disk no longer freezes the window.** Opening and saving a profile blocked it for as long as a
   network share or a sleeping drive took to answer.
 - **Opening a damaged profile leaves the form alone.** A profile with a `null` section, such as

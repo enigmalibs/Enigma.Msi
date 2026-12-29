@@ -396,11 +396,19 @@
           <Border Grid.Row="3" Margin="0,0,0,16"
                   BorderThickness="1" CornerRadius="4"
                   BorderBrush="{DynamicResource EnigmaBorderBrush}">
-            <ScrollViewer x:Name="LogScroller">
-              <ItemsControl ItemsSource="{Binding BuildLog}"
+            <!-- Virtualised: a verbose WiX run writes thousands of lines, and only the visible ones cost anything. -->
+            <ScrollViewer x:Name="LogScroller" HorizontalScrollBarVisibility="Auto">
+              <ItemsControl x:Name="LogLines"
+                            ItemsSource="{Binding BuildLog}"
                             FontFamily="Consolas, Menlo, monospace"
                             FontSize="12"
-                            Margin="10,6" />
+                            Margin="10,6">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <VirtualizingStackPanel />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+              </ItemsControl>
             </ScrollViewer>
           </Border>
         </Grid>

@@ -2,6 +2,7 @@ using System;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using Avalonia.Controls;
+using Avalonia.Threading;
 using Enigma.Msi.Desktop.ViewModels;
 
 namespace Enigma.Msi.Desktop.Views;
@@ -13,6 +14,7 @@ namespace Enigma.Msi.Desktop.Views;
 public partial class MainWindow : Window
 {
     private ObservableCollection<string>? _buildLog;
+    private bool _isScrollPending;
 
     /// <summary>Creates the window.</summary>
     public MainWindow() => InitializeComponent();
@@ -55,9 +57,20 @@ public partial class MainWindow : Window
 
     private void OnBuildLogChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
-        if (e.Action == NotifyCollectionChangedAction.Add)
+        if (e.Action != NotifyCollectionChangedAction.Add || _isScrollPending)
         {
-            LogScroller.ScrollToEnd();
+            return;
         }
+
+        // Once per burst, not once per line: each line is its own dispatcher job at a higher priority, so
+        // this runs when the queued ones are in.
+        _isScrollPending = true;
+        Dispatcher.UIThread.Post(ScrollLogToEnd, DispatcherPriority.Background);
+    }
+
+    private void ScrollLogToEnd()
+    {
+        _isScrollPending = false;
+        LogScroller.ScrollToEnd();
     }
 }

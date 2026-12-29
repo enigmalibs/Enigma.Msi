@@ -1,5 +1,6 @@
 using System.Linq;
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Enigma.Msi.Desktop.Services;
@@ -86,6 +87,100 @@ public sealed class MainWindowTests(HeadlessAvaloniaFixture headless)
             }
         });
     }
+
+    [Fact]
+    public void ALongLog_RealisesOnlyAScreenful_AndEndsAtTheLastLine()
+    {
+        headless.Run(() =>
+        {
+            MainWindow window = Show(out MainWindowViewModel viewModel);
+
+            try
+            {
+                ScrollViewer scroller = LogScroller(window);
+
+                for (var i = 1; i <= 5000; i++)
+                {
+                    // Lines of two heights, as an error that spans several is.
+                    viewModel.BuildLog.Add(i % 7 == 0 ? $"line {i}\nand more" : $"line {i}");
+                }
+
+                Dispatcher.UIThread.RunJobs();
+
+                string[] visible =
+                [
+                    .. window.FindControl<ItemsControl>("LogLines")!
+                        .GetRealizedContainers()
+                        .OfType<ContentPresenter>()
+                        .Select(line => (string)line.Content!)
+                ];
+                Assert.InRange(visible.Length, 1, 200);
+                Assert.Contains("line 5000", visible);
+                Assert.Equal(scroller.Extent.Height - scroller.Viewport.Height, scroller.Offset.Y, 1d);
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+    }
+
+    [Fact]
+    public void ABurstOfLines_ScrollsOnce()
+    {
+        headless.Run(() =>
+        {
+            MainWindow window = Show(out MainWindowViewModel viewModel);
+
+            try
+            {
+                ScrollViewer scroller = LogScroller(window);
+                var scrolls = 0;
+                scroller.PropertyChanged += (_, e) => scrolls += e.Property == ScrollViewer.OffsetProperty ? 1 : 0;
+
+                for (var i = 1; i <= 300; i++)
+                {
+                    viewModel.BuildLog.Add($"line {i}");
+                    window.UpdateLayout();
+                }
+
+                Assert.Equal(0, scrolls);
+
+                Dispatcher.UIThread.RunJobs();
+
+                Assert.InRange(scrolls, 1, 3);
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+    }
+
+    [Fact]
+    public void ALineWiderThanThePane_ScrollsSideways()
+    {
+        headless.Run(() =>
+        {
+            MainWindow window = Show(out MainWindowViewModel viewModel);
+
+            try
+            {
+                viewModel.BuildLog.Add(new string('x', 1000));
+                Dispatcher.UIThread.RunJobs();
+
+                ScrollViewer scroller = LogScroller(window);
+                Assert.True(scroller.Extent.Width > scroller.Viewport.Width);
+                Assert.Equal(0d, scroller.Offset.X);
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+    }
+
+    private static ScrollViewer LogScroller(MainWindow window) => window.FindControl<ScrollViewer>("LogScroller")!;
 
     private MainWindow Show(out MainWindowViewModel viewModel)
     {
