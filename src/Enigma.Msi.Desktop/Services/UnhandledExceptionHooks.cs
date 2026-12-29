@@ -86,10 +86,7 @@ public static class UnhandledExceptionHooks
     /// <exception cref="ArgumentNullException"><paramref name="reporter"/> is <see langword="null"/>.</exception>
     public static void Attach(IUnhandledErrorReporter reporter)
     {
-        if (reporter is null)
-        {
-            throw new ArgumentNullException(nameof(reporter));
-        }
+        ArgumentNullException.ThrowIfNull(reporter);
 
         List<(Exception Exception, UnhandledErrorSource Source)> early;
 
@@ -125,10 +122,7 @@ public static class UnhandledExceptionHooks
     /// <exception cref="ArgumentNullException"><paramref name="exception"/> is <see langword="null"/>.</exception>
     public static void Report(Exception exception, UnhandledErrorSource source)
     {
-        if (exception is null)
-        {
-            throw new ArgumentNullException(nameof(exception));
-        }
+        ArgumentNullException.ThrowIfNull(exception);
 
         IUnhandledErrorReporter? reporter;
         bool isKept = false;

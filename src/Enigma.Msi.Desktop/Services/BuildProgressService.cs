@@ -28,10 +28,7 @@ public sealed class BuildProgressService : IBuildProgressService
     /// <inheritdoc />
     public Task ShowAsync(ICommand cancelCommand)
     {
-        if (cancelCommand is null)
-        {
-            throw new ArgumentNullException(nameof(cancelCommand));
-        }
+        ArgumentNullException.ThrowIfNull(cancelCommand);
 
         // A fresh card per build: the alternative is one long-lived control whose stale message shows for
         // the instant between showing the overlay and the first streamed line.

@@ -52,10 +52,7 @@ public sealed partial class DialogSequenceViewModel : ObservableObject
     /// <exception cref="ArgumentNullException"><paramref name="dialogs"/> is <see langword="null"/>.</exception>
     public void Load(IEnumerable<Dialog> dialogs)
     {
-        if (dialogs is null)
-        {
-            throw new ArgumentNullException(nameof(dialogs));
-        }
+        ArgumentNullException.ThrowIfNull(dialogs);
 
         Dialogs.Clear();
 

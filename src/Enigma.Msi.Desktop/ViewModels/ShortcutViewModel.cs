@@ -45,10 +45,7 @@ public sealed partial class ShortcutViewModel : ObservableObject
     /// <exception cref="ArgumentNullException"><paramref name="shortcut"/> is <see langword="null"/>.</exception>
     public static ShortcutViewModel FromModel(Shortcut shortcut)
     {
-        if (shortcut is null)
-        {
-            throw new ArgumentNullException(nameof(shortcut));
-        }
+        ArgumentNullException.ThrowIfNull(shortcut);
 
         return new ShortcutViewModel
         {

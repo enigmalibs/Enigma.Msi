@@ -224,10 +224,7 @@ public sealed partial class PackageEditorViewModel : ObservableObject
     /// </remarks>
     public void ApplyQuickStart(QuickStartSettings settings)
     {
-        if (settings is null)
-        {
-            throw new ArgumentNullException(nameof(settings));
-        }
+        ArgumentNullException.ThrowIfNull(settings);
 
         Reset();
 
@@ -256,10 +253,7 @@ public sealed partial class PackageEditorViewModel : ObservableObject
     /// <exception cref="ArgumentNullException"><paramref name="package"/> is <see langword="null"/>.</exception>
     public void LoadFrom(MsiPackage package)
     {
-        if (package is null)
-        {
-            throw new ArgumentNullException(nameof(package));
-        }
+        ArgumentNullException.ThrowIfNull(package);
 
         SchemaVersion = package.SchemaVersion;
         AppName = package.AppName;

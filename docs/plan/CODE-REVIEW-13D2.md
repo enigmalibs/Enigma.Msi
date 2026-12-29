@@ -1,6 +1,6 @@
 # CODE-REVIEW-13D2 — [Low] ThrowIfNull guard clauses
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW (single-phase, finding EXC-04, severity Low)
 **Branch:** `review/code-review-13d2-throw-if-null` — cut from the run-branch tip.
 **Run:** review/2026-12-29-review-findings-fixes

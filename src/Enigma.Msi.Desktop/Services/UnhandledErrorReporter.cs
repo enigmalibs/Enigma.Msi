@@ -51,10 +51,7 @@ public sealed class UnhandledErrorReporter : IUnhandledErrorReporter
     /// <inheritdoc />
     public void Report(Exception exception, UnhandledErrorSource source)
     {
-        if (exception is null)
-        {
-            throw new ArgumentNullException(nameof(exception));
-        }
+        ArgumentNullException.ThrowIfNull(exception);
 
         if (_policy.IsIgnoredCancellation(exception))
         {

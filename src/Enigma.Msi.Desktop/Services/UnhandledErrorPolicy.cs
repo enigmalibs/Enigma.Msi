@@ -79,10 +79,7 @@ public sealed class UnhandledErrorPolicy
     /// <exception cref="ArgumentNullException"><paramref name="exception"/> is <see langword="null"/>.</exception>
     public bool IsIgnoredCancellation(Exception exception)
     {
-        if (exception is null)
-        {
-            throw new ArgumentNullException(nameof(exception));
-        }
+        ArgumentNullException.ThrowIfNull(exception);
 
         return exception switch
         {
@@ -98,10 +95,7 @@ public sealed class UnhandledErrorPolicy
     /// <exception cref="ArgumentNullException"><paramref name="exception"/> is <see langword="null"/>.</exception>
     public UnhandledErrorDecision Offer(Exception exception)
     {
-        if (exception is null)
-        {
-            throw new ArgumentNullException(nameof(exception));
-        }
+        ArgumentNullException.ThrowIfNull(exception);
 
         // The same exception can reach two hooks: an awaited fault rethrown on the dispatcher whose task
         // the finaliser also finds unobserved — and then it comes back wrapped in an AggregateException
@@ -183,10 +177,7 @@ public sealed class UnhandledErrorPolicy
     /// <exception cref="ArgumentNullException"><paramref name="exception"/> is <see langword="null"/>.</exception>
     public static string Summarise(Exception exception)
     {
-        if (exception is null)
-        {
-            throw new ArgumentNullException(nameof(exception));
-        }
+        ArgumentNullException.ThrowIfNull(exception);
 
         Exception meaningful = exception;
 
@@ -214,10 +205,7 @@ public sealed class UnhandledErrorPolicy
     /// </remarks>
     public static string BuildDetails(Exception exception)
     {
-        if (exception is null)
-        {
-            throw new ArgumentNullException(nameof(exception));
-        }
+        ArgumentNullException.ThrowIfNull(exception);
 
         StringBuilder details = new();
         Append(details, exception, 0);

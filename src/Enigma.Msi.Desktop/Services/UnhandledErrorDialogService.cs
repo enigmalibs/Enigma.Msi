@@ -54,10 +54,7 @@ public sealed class UnhandledErrorDialogService : IUnhandledErrorDialogService
     /// <inheritdoc />
     public async Task ShowAsync(UnhandledErrorBatch batch)
     {
-        if (batch is null)
-        {
-            throw new ArgumentNullException(nameof(batch));
-        }
+        ArgumentNullException.ThrowIfNull(batch);
 
         while (IsBusy)
         {
