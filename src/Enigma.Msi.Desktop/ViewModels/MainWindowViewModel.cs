@@ -78,11 +78,8 @@ public sealed class MainWindowViewModel : ObservableObject
 
         // As-you-type gating: only the in-memory rules, never the disk ones — that separation is
         // exactly what IMsiPackageValidator's two methods exist for.
-        Package.Changed += (_, _) =>
-        {
-            OnPropertyChanged(nameof(IsPackageValid));
-            BuildCommand.NotifyCanExecuteChanged();
-        };
+        Package.Changed += (_, _) => IsPackageValid = PassesInMemoryRules();
+        IsPackageValid = PassesInMemoryRules();
     }
 
     /// <summary>The open profile's path, or <see langword="null"/> for a package that was never saved.</summary>
@@ -189,8 +186,21 @@ public sealed class MainWindowViewModel : ObservableObject
     /// not the environment rules: those touch the disk, so running them on every keystroke would make
     /// typing a path hit the file system. They run when a build actually starts.
     /// </summary>
+    /// <remarks>
+    /// Computed once per change of the package and kept: the view and <c>BuildCommand</c> read it far more
+    /// often than it changes.
+    /// </remarks>
     public bool IsPackageValid
-        => Package.GetInputErrors().Count == 0 && _validator.Validate(Package.ToPackage()).IsValid;
+    {
+        get;
+        private set
+        {
+            if (SetProperty(ref field, value))
+            {
+                BuildCommand.NotifyCanExecuteChanged();
+            }
+        }
+    }
 
     /// <summary>The window title, showing the open profile.</summary>
     public string Title => CurrentFilePath is null
@@ -369,6 +379,9 @@ public sealed class MainWindowViewModel : ObservableObject
     private bool CanReplacePackage => !IsFileBusy;
 
     private bool CanBuild => !IsBuilding && IsPackageValid;
+
+    private bool PassesInMemoryRules()
+        => Package.GetInputErrors().Count == 0 && _validator.Validate(Package.ToPackage()).IsValid;
 
     private bool CanCancelBuild => IsBuilding;
 

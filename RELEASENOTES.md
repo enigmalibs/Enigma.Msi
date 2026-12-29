@@ -36,6 +36,8 @@ no version of it was ever pushed to a feed.
 - **A build that cannot start says why.** When the temporary folder could not be written, or Windows refused
   to start the worker, the app showed the unexpected-error dialog. Both are now reported as a failed build,
   in the log and in the notification.
+- **Copying the details of an error no longer causes a second one.** When another program holds the clipboard,
+  the *Copy details* button says that it could not copy.
 - **The MSI file name is checked by Windows' rules on Linux too.** *Validate* and the quick start accepted
   names such as `sub\Widget` or `a:b` there, and the profile failed only when it was built on Windows.
 

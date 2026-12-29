@@ -77,6 +77,40 @@ public sealed class MainWindowViewModelTests : IDisposable
     }
 
     [Fact]
+    public void Validity_IsComputedOncePerEdit_AndNeverByReadingIt()
+    {
+        var rules = new MsiPackageValidator();
+        IMsiPackageValidator validator = Substitute.For<IMsiPackageValidator>();
+        validator.Validate(Arg.Any<MsiPackage>()).Returns(call => rules.Validate(call.Arg<MsiPackage>()));
+        MainWindowViewModel viewModel = CreateViewModel(validator: validator);
+        viewModel.BuildCommand.CanExecuteChanged += (_, _) => _ = viewModel.BuildCommand.CanExecute(null);
+        viewModel.Package.LoadFrom(TestPackages.CreateMinimalValid());
+        validator.ClearReceivedCalls();
+
+        viewModel.Package.AppName = string.Empty;
+        Assert.False(viewModel.IsPackageValid);
+        Assert.False(viewModel.BuildCommand.CanExecute(null));
+
+        _ = Assert.Single(validator.ReceivedCalls());
+    }
+
+    [Fact]
+    public void Validity_IsNotifiedOnlyWhenItFlips()
+    {
+        MainWindowViewModel viewModel = CreateViewModel();
+        viewModel.Package.LoadFrom(TestPackages.CreateMinimalValid());
+        List<string?> told = [];
+        viewModel.PropertyChanged += (_, e) => told.Add(e.PropertyName);
+        viewModel.BuildCommand.CanExecuteChanged += (_, _) => told.Add("Build");
+
+        viewModel.Package.AppName = "Another name";
+        Assert.Empty(told);
+
+        viewModel.Package.AppName = string.Empty;
+        Assert.Equal([nameof(viewModel.IsPackageValid), "Build"], told);
+    }
+
+    [Fact]
     public void Build_IsDisabledForAnIncompletePackage()
     {
         MainWindowViewModel viewModel = CreateViewModel();
@@ -837,9 +871,11 @@ public sealed class MainWindowViewModelTests : IDisposable
 
     // The build coordinator and the profile store are the real ones, over a fake build service and temp
     // files: what the window does with them is what these tests are about.
-    private MainWindowViewModel CreateViewModel(IProfileStore? profileStore = null) => new(
+    private MainWindowViewModel CreateViewModel(
+        IProfileStore? profileStore = null,
+        IMsiPackageValidator? validator = null) => new(
         new PackageEditorViewModel(_pathPicker),
-        new MsiPackageValidator(),
+        validator ?? new MsiPackageValidator(),
         profileStore ?? new ProfileStore(),
         new BuildCoordinator(
             _buildService,

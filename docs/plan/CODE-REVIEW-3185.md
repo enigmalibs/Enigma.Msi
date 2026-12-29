@@ -1,6 +1,6 @@
 # CODE-REVIEW-3185 — [Low] Cache the package validity
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW (single-phase, finding PERF-04, severity Low)
 **Branch:** `review/code-review-3185-cache-validity` — cut from the run-branch tip.
 **Run:** review/2026-12-29-review-findings-fixes
