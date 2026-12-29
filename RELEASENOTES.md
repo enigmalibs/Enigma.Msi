@@ -26,6 +26,11 @@ no version of it was ever pushed to a feed.
   the next *Save* could write that mix to the open file. It is now refused with *Could not open the
   profile*.
 
+### Security
+
+- System.Text.Json is updated to 10.0.16, which fixes two denial-of-service vulnerabilities
+  (CVE-2026-128145 and CVE-2026-136570). The worker beside the app reads profiles with it.
+
 ## 1.9.0 — Enigma.Msi.Desktop
 
 An **application-only release** with a larger icon. **The library remains at 1.0.0 and is not
