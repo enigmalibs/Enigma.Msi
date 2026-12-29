@@ -1,6 +1,6 @@
 # CODE-REVIEW-EF02 — [Medium] Build I/O failures are results
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW (single-phase, finding EXC-02, severity Medium)
 **Branch:** `review/code-review-ef02-build-io-failures` — cut from the run-branch tip.
 **Run:** review/2026-12-29-review-findings-fixes

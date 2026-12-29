@@ -88,6 +88,19 @@ public sealed class BuildCoordinatorTests
     }
 
     [Fact]
+    public async Task Build_ThatThrows_TakesTheProgressCardDownAndLetsTheErrorThrough()
+    {
+        BuildCoordinator coordinator = CreateCoordinator();
+        _buildService.Failure = new InvalidOperationException("a defect");
+
+        InvalidOperationException exception = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => BuildAsync(coordinator));
+
+        Assert.Same(_buildService.Failure, exception);
+        _ = _buildProgress.Received().HideAsync();
+    }
+
+    [Fact]
     public async Task Build_StreamsTheWorkersOutputIntoTheLogInOrder()
     {
         BuildCoordinator coordinator = CreateCoordinator();

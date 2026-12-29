@@ -27,6 +27,9 @@ no version of it was ever pushed to a feed.
   `"install": null`, ended in the unexpected-error dialog with half of it loaded over the open package, and
   the next *Save* could write that mix to the open file. It is now refused with *Could not open the
   profile*.
+- **A build that cannot start says why.** When the temporary folder could not be written, or Windows refused
+  to start the worker, the app showed the unexpected-error dialog. Both are now reported as a failed build,
+  in the log and in the notification.
 - **The MSI file name is checked by Windows' rules on Linux too.** *Validate* and the quick start accepted
   names such as `sub\Widget` or `a:b` there, and the profile failed only when it was built on Windows.
 

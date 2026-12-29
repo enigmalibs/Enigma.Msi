@@ -12,9 +12,10 @@ the API — but two of its consequences are, and they are worth knowing before y
 has to actually be *there*, and the WiX CLI it drives has to be installed. That is what
 `CheckPrerequisitesAsync` exists for.
 
-Failures come back as data, not exceptions. A package that fails validation, an undiscoverable worker and
-a WiX toolchain error all arrive as a failed `MsiBuildResult` carrying every reason. Only two things
-throw: `ArgumentNullException` for a `null` package, and `OperationCanceledException` when you cancel.
+Failures come back as data, not exceptions. A package that fails validation, a worker that is missing or
+cannot be started, a temporary folder that cannot be written and a WiX toolchain error all arrive as a
+failed `MsiBuildResult` carrying every reason. Only two things throw: `ArgumentNullException` for a `null`
+package, and `OperationCanceledException` when you cancel.
 
 ## Requirements
 

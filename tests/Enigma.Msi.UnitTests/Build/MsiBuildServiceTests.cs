@@ -162,6 +162,23 @@ public sealed class MsiBuildServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Build_WhenTheWorkerCannotBeStarted_SaysSoRatherThanThrowing()
+    {
+        // There, but no program: Windows refuses its format, Unix its missing execute permission.
+        string worker = Path.Combine(_root, "Enigma.Msi.Worker.exe");
+        File.WriteAllText(worker, "not a program");
+
+        MsiBuildResult result = await BuildAsync(
+            CreatePackage("succeed"),
+            service: new MsiBuildService(new MsiBuildServiceOptions { WorkerPath = worker }));
+
+        Assert.False(result.Success);
+        string error = Assert.Single(result.Errors);
+        Assert.Contains(worker, error, StringComparison.Ordinal);
+        Assert.Contains("could not be started", error, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Build_WhenNoWorkerIsConfigured_LooksInTheFolderBesideTheApplication()
     {
         // No WorkerPath: discovery falls back to AppContext.BaseDirectory/worker, where the test output

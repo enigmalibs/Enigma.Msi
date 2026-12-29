@@ -265,6 +265,20 @@ public sealed class MainWindowViewModelTests : IDisposable
         Assert.False(viewModel.CancelBuildCommand.CanExecute(null));
     }
 
+    [Fact]
+    public async Task Build_ThatThrows_LeavesTheWindowReadyForAnotherOne()
+    {
+        MainWindowViewModel viewModel = CreateViewModel();
+        viewModel.Package.LoadFrom(CreateBuildablePackage());
+        _buildService.Failure = new InvalidOperationException("a defect");
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => viewModel.BuildCommand.ExecuteAsync(null));
+
+        Assert.False(viewModel.IsBuilding);
+        Assert.True(viewModel.BuildCommand.CanExecute(null));
+        Assert.Equal("The build failed.", viewModel.StatusMessage);
+    }
+
     // ---- the build overlay --------------------------------------------------------------------
 
     [Fact]

@@ -221,6 +221,13 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 .BuildAsync(Package.ToPackage(), CancelBuildCommand, _buildCancellation.Token)
                 .ConfigureAwait(true);
         }
+        catch
+        {
+            // Not an outcome but a defect: the unhandled-error dialog reports it. The status line must not go
+            // on saying that a build is running.
+            StatusMessage = "The build failed.";
+            throw;
+        }
         finally
         {
             IsBuilding = false;

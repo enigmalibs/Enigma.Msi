@@ -124,24 +124,31 @@ public sealed class MsiBuildService : IMsiBuildService
             Path.GetTempPath(),
             "enigma-msi-" + Guid.NewGuid().ToString("N"));
 
-        Directory.CreateDirectory(workingDirectory);
+        string request = MsiPackageJson.Serialize(package);
 
         try
         {
             string requestPath = Path.Combine(workingDirectory, RequestFileName);
             string resultPath = Path.Combine(workingDirectory, ResultFileName);
 
-            File.WriteAllText(requestPath, MsiPackageJson.Serialize(package));
+            try
+            {
+                Directory.CreateDirectory(workingDirectory);
+                File.WriteAllText(requestPath, request);
+            }
+            catch (Exception ex) when (IsFileAccessFailure(ex))
+            {
+                return MsiBuildResult.Failed(
+                    $"The build's temporary folder '{workingDirectory}' could not be written: {ex.Message}");
+            }
 
-            int exitCode = await RunWorkerAsync(
+            return await RunWorkerAsync(
                 workerPath,
                 workingDirectory,
                 requestPath,
                 resultPath,
                 log,
                 cancellationToken).ConfigureAwait(false);
-
-            return ReadResult(resultPath, exitCode);
         }
         finally
         {
@@ -178,12 +185,12 @@ public sealed class MsiBuildService : IMsiBuildService
     /// <summary>
     /// Runs the worker to completion, forwarding every line it writes to <paramref name="log"/>.
     /// </summary>
-    /// <returns>The worker's exit code.</returns>
+    /// <returns>What the worker reported, or why it could not be run or understood.</returns>
     /// <exception cref="OperationCanceledException">
     /// <paramref name="cancellationToken"/> was signalled; the worker's process tree has been
     /// terminated.
     /// </exception>
-    private static async Task<int> RunWorkerAsync(
+    private static async Task<MsiBuildResult> RunWorkerAsync(
         string workerPath,
         string workingDirectory,
         string requestPath,
@@ -214,7 +221,17 @@ public sealed class MsiBuildService : IMsiBuildService
         process.OutputDataReceived += (_, e) => Forward(e.Data, log, standardOutputClosed);
         process.ErrorDataReceived += (_, e) => Forward(e.Data, log, standardErrorClosed);
 
-        process.Start();
+        try
+        {
+            process.Start();
+        }
+        catch (Win32Exception ex)
+        {
+            // The file is there but the system will not run it: blocked, not executable, or damaged. That is
+            // the machine's state, like a missing worker, and not a defect.
+            return MsiBuildResult.Failed($"The MSI worker '{workerPath}' could not be started: {ex.Message}");
+        }
+
         process.BeginOutputReadLine();
         process.BeginErrorReadLine();
 
@@ -228,7 +245,7 @@ public sealed class MsiBuildService : IMsiBuildService
 
             cancellationToken.ThrowIfCancellationRequested();
 
-            return exitCode;
+            return ReadResult(resultPath, exitCode);
         }
     }
 
