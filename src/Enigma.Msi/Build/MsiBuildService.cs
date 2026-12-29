@@ -351,6 +351,15 @@ public sealed class MsiBuildService : IMsiBuildService
             if (await Task.WhenAny(exited.Task, Task.Delay(WixProbeTimeout, timeout.Token)).ConfigureAwait(false) != exited.Task)
             {
                 KillProcessTree(process);
+
+                // Nobody waits for the reads any more, and a grandchild can hold the pipes open for as long as
+                // it lives. If one faults, whenever that is, it must not surface as an unobserved exception.
+                _ = Task.WhenAll(outputTask, errorTask).ContinueWith(
+                    static reads => _ = reads.Exception,
+                    CancellationToken.None,
+                    TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously,
+                    TaskScheduler.Default);
+
                 return null;
             }
 

@@ -1,9 +1,14 @@
 using System;
 using System.IO;
+using System.Threading.Tasks;
 using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Input.Platform;
 using Enigma.Msi.Desktop.Services;
 using Enigma.Msi.Desktop.ViewModels;
 using Enigma.Msi.Desktop.Views;
+using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 using Xunit;
 
 namespace Enigma.Msi.Desktop.UnitTests.Views;
@@ -64,6 +69,26 @@ public sealed class UnhandledErrorCardTests(HeadlessAvaloniaFixture headless)
                 card.FindControl<TextBox>("DetailsText")!.Text,
                 StringComparison.Ordinal);
             Assert.NotNull(card.FindControl<Button>("CopyDetailsButton"));
+        });
+    }
+
+    [Fact]
+    public void AClipboardThatRefuses_IsSaidOnTheButton_AndRaisesNothing()
+    {
+        headless.Run(() =>
+        {
+            UnhandledErrorCard card = Show(new IOException("The disk is full."));
+            TextBlock label = card.FindControl<TextBlock>("CopyDetailsLabel")!;
+            IClipboard clipboard = Substitute.For<IClipboard>();
+            clipboard.SetDataAsync(Arg.Any<IAsyncDataTransfer>()).ThrowsAsync(new TimeoutException("held by another program"));
+
+            Assert.True(card.CopyDetailsAsync(clipboard).IsCompletedSuccessfully);
+            Assert.StartsWith("Could not copy", label.Text, StringComparison.Ordinal);
+
+            clipboard.SetDataAsync(Arg.Any<IAsyncDataTransfer>()).Returns(Task.CompletedTask);
+
+            Assert.True(card.CopyDetailsAsync(clipboard).IsCompletedSuccessfully);
+            Assert.Equal("Copy details", label.Text);
         });
     }
 

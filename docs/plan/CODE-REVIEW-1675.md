@@ -1,6 +1,6 @@
 # CODE-REVIEW-1675 — [Low] Observe the abandoned tasks
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW (single-phase, finding ASYNC-04, severity Low)
 **Branch:** `review/code-review-1675-observe-tasks` — cut from the run-branch tip.
 **Run:** review/2026-12-29-review-findings-fixes
