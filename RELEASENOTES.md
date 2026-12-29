@@ -14,6 +14,14 @@ The sections below are the record of each release as it was made, and are not re
 describe the library as a NuGet package, which it no longer is — and, as it turned out, never was, since
 no version of it was ever pushed to a feed.
 
+## (unreleased) — Enigma.Msi.Desktop
+
+### Fixed
+
+- **The installed app writes its log.** It went beside the executable, where a standard user cannot create a
+  file under Program Files, so nothing was recorded. It is now written to
+  `%LOCALAPPDATA%\Enigma.Msi\logs` (`~/.local/share/Enigma.Msi/logs` on Linux), and its size is limited.
+
 ## 1.9.0 — Enigma.Msi.Desktop
 
 An **application-only release** with a larger icon. **The library remains at 1.0.0 and is not

@@ -1,6 +1,6 @@
 # CODE-REVIEW-3407 — [High] Log to a per-user folder
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW (single-phase, finding LOG-01, severity High)
 **Branch:** `review/code-review-3407-per-user-log` — cut from the run-branch tip.
 **Run:** review/2026-12-29-review-findings-fixes
