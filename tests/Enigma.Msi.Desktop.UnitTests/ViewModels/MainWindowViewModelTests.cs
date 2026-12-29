@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.Json.Nodes;
 using System.Threading.Tasks;
 using System.Windows.Input;
 using Enigma.Avalonia.Desktop.Controls.ContentDialog;
@@ -696,6 +697,54 @@ public sealed class MainWindowViewModelTests : IDisposable
             Arg.Any<string>());
     }
 
+    [Theory]
+    [InlineData("install")]
+    [InlineData("output")]
+    [InlineData("shortcuts")]
+    [InlineData("shortcuts[1]")]
+    [InlineData("ui.installDialogs")]
+    [InlineData("ui.modifyDialogs")]
+    public async Task Open_AProfileWithANullSection_ReportsItAndLeavesTheOpenOneAlone(string section)
+    {
+        // A profile is open first: the danger is a half-loaded form that still names it.
+        MainWindowViewModel viewModel = CreateViewModel();
+        MsiPackage open = TestPackages.CreateMinimalValid();
+        string openPath = WriteProfile("open.msipkg.json", MsiPackageJson.Serialize(open));
+        _pathPicker.PickProfileToOpenAsync().Returns(openPath);
+        await viewModel.OpenCommand.ExecuteAsync(null);
+        await viewModel.ValidateCommand.ExecuteAsync(null);
+        MsiValidationError[] problems = [.. viewModel.ValidationErrors];
+
+        string brokenPath = WriteProfile("broken.msipkg.json", WithNull(TestPackages.CreateFull(), section));
+        _pathPicker.PickProfileToOpenAsync().Returns(brokenPath);
+
+        await viewModel.OpenCommand.ExecuteAsync(null);
+
+        Assert.Equal(MsiPackageJson.Serialize(open), MsiPackageJson.Serialize(viewModel.Package.ToPackage()));
+        Assert.Equal(openPath, viewModel.CurrentFilePath);
+        Assert.NotEmpty(problems);
+        Assert.Equal(problems, viewModel.ValidationErrors);
+        _ = _contentDialogService.Received(1).ShowMessageAsync(
+            "Could not open the profile",
+            Arg.Any<string>(),
+            Arg.Any<string>());
+    }
+
+    [Fact]
+    public async Task Open_AnIncompleteProfile_StillOpens()
+    {
+        // Saving half a form is legitimate, so opening it again has to be.
+        MainWindowViewModel viewModel = CreateViewModel();
+        string path = WriteProfile("draft.msipkg.json", """{ "appName": "Draft", "manufacturer": null }""");
+        _pathPicker.PickProfileToOpenAsync().Returns(path);
+
+        await viewModel.OpenCommand.ExecuteAsync(null);
+
+        Assert.Equal("Draft", viewModel.Package.AppName);
+        Assert.Equal(path, viewModel.CurrentFilePath);
+        Assert.False(viewModel.IsPackageValid);
+    }
+
     [Fact]
     public async Task Open_Cancelled_ChangesNothing()
     {
@@ -797,6 +846,38 @@ public sealed class MainWindowViewModelTests : IDisposable
 
         return new QuickStartSettings(
             "Widget", "2.1.0", "Widget.2.1.0", "Contoso AG", release, output, icon, @"bin\Widget.exe");
+    }
+
+    private string WriteProfile(string fileName, string json)
+    {
+        string path = TempPath(fileName);
+        File.WriteAllText(path, json);
+
+        return path;
+    }
+
+    // The package's JSON with one member set to null, addressed the way the validator's paths are.
+    private static string WithNull(MsiPackage package, string section)
+    {
+        JsonNode document = JsonNode.Parse(MsiPackageJson.Serialize(package))!;
+
+        switch (section)
+        {
+            case "shortcuts[1]":
+                document["shortcuts"]![1] = null;
+                break;
+            case "ui.installDialogs":
+                document["ui"]!["installDialogs"] = null;
+                break;
+            case "ui.modifyDialogs":
+                document["ui"]!["modifyDialogs"] = null;
+                break;
+            default:
+                document[section] = null;
+                break;
+        }
+
+        return document.ToJsonString();
     }
 
     private string TempPath(string fileName)

@@ -167,6 +167,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
             string json = File.ReadAllText(path);
             MsiPackage package = MsiPackageJson.Deserialize(json);
 
+            // Before the form is touched: a load that failed half-way would leave a mix of two packages
+            // under the path of the first, and the next save would write it there.
+            RequireEverySection(package);
+
             Package.LoadFrom(package);
             ValidationErrors.Clear();
             CurrentFilePath = path;
@@ -422,6 +426,29 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 result.Errors.Count == 0 ? "The worker reported no reason." : result.Errors[0],
                 InfoBarSeverity.Error)
             .ConfigureAwait(true);
+    }
+
+    // JSON can say null where the model never does ("install": null). Such a profile is refused rather than
+    // patched up: replacing the section would drop what the file held without a word. A blank or missing
+    // value is another matter — that is an incomplete package, which opens and is reported by Validate.
+    private static void RequireEverySection(MsiPackage package)
+    {
+        string? missing = package switch
+        {
+            { Install: null } => "install",
+            { Output: null } => "output",
+            { Shortcuts: null } => "shortcuts",
+            { Ui: { InstallDialogs: null } } => "ui.installDialogs",
+            { Ui: { ModifyDialogs: null } } => "ui.modifyDialogs",
+            _ => package.Shortcuts.IndexOf(null!) is var index and >= 0
+                ? string.Create(CultureInfo.InvariantCulture, $"shortcuts[{index}]")
+                : null
+        };
+
+        if (missing is not null)
+        {
+            throw new JsonException($"'{missing}' is null in the profile.");
+        }
     }
 
     private async Task WriteProfileAsync(string path)

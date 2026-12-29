@@ -1,6 +1,6 @@
 # CODE-REVIEW-0371 — [High] Open rejects a null section
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW (single-phase, finding EXC-01, severity High)
 **Branch:** `review/code-review-0371-open-null-section` — cut from the run-branch tip.
 **Run:** review/2026-12-29-review-findings-fixes
