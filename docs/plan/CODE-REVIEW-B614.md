@@ -1,6 +1,6 @@
 # CODE-REVIEW-B614 — [Low] Worker defects exit with 2
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW (single-phase, finding EXC-03, severity Low)
 **Branch:** `review/code-review-b614-worker-defect-exit` — cut from the run-branch tip.
 **Run:** review/2026-12-29-review-findings-fixes
