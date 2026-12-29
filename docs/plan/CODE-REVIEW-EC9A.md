@@ -1,6 +1,6 @@
 # CODE-REVIEW-EC9A — [Medium] Host built in App, no static
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW (single-phase, finding STYLE-01, severity Medium)
 **Branch:** `review/code-review-ec9a-host-in-app` — cut from the run-branch tip.
 **Run:** review/2026-12-29-review-findings-fixes
