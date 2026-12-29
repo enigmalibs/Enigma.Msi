@@ -16,7 +16,7 @@ namespace Enigma.Msi.UnitTests.Build;
 /// </summary>
 /// <remarks>
 /// The stub is a project of its own (<c>tests/Enigma.Msi.StubWorker</c>), copied next to the test output
-/// by <c>build/CopyWorkerOutput.targets</c> — the same target that will place the real worker beside the
+/// by <c>build/CopyWorkerOutput.targets</c> — the same target that places the real worker beside the
 /// Desktop app. Testing the build client against a real process is deliberate: process startup, stream
 /// pumping, exit codes and killing a process tree are precisely the parts an abstraction over
 /// <see cref="Process"/> would have mocked away.

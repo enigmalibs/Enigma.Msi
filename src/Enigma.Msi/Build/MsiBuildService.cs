@@ -183,9 +183,10 @@ public sealed class MsiBuildService : IMsiBuildService
     /// </summary>
     private string DescribeMissingWorker()
         => string.IsNullOrWhiteSpace(_options.WorkerPath)
-            ? $"The MSI worker was not found at '{DefaultWorkerPath}'. It ships beside the application "
-              + $"in a '{MsiBuildServiceOptions.WorkerFolderName}' folder — the Enigma.Msi package copies it "
-              + "there automatically; otherwise set MsiBuildServiceOptions.WorkerPath."
+            ? $"The MSI worker was not found at '{DefaultWorkerPath}'. It belongs in a "
+              + $"'{MsiBuildServiceOptions.WorkerFolderName}' folder beside the application, where the hosting "
+              + "project's import of build/CopyWorkerOutput.targets puts it; otherwise set "
+              + "MsiBuildServiceOptions.WorkerPath."
             : $"The MSI worker was not found at the configured path '{_options.WorkerPath}' "
               + "(MsiBuildServiceOptions.WorkerPath).";
 

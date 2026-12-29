@@ -1,6 +1,6 @@
 # CODE-REVIEW-D477 — [Low] Refresh stale packaging text
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW (single-phase, finding STYLE-02, severity Low)
 **Branch:** `review/code-review-d477-stale-packaging-text` — cut from the run-branch tip.
 **Run:** review/2026-12-29-review-findings-fixes

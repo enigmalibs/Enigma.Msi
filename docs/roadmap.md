@@ -81,6 +81,6 @@ Single registry of all tracked work items. Details live in `docs/plan/<ID>.md`; 
 | CODE-REVIEW-1675 | [Low] Observe the abandoned tasks                           | DONE   | docs/plan/CODE-REVIEW-1675.md |
 | CODE-REVIEW-384A | [Low] Explicit MVVM properties                              | DONE   | docs/plan/CODE-REVIEW-384A.md |
 | CODE-REVIEW-C893 | [Low] Await process exit in tests                           | DONE   | docs/plan/CODE-REVIEW-C893.md |
-| CODE-REVIEW-D477 | [Low] Refresh stale packaging text                          | TODO   | docs/plan/CODE-REVIEW-D477.md |
+| CODE-REVIEW-D477 | [Low] Refresh stale packaging text                          | DONE   | docs/plan/CODE-REVIEW-D477.md |
 | CODE-REVIEW-3185 | [Low] Cache the package validity                            | TODO   | docs/plan/CODE-REVIEW-3185.md |
 | BUG-FF66         | System.Text.Json security patch                             | DONE   | docs/plan/BUG-FF66.md         |

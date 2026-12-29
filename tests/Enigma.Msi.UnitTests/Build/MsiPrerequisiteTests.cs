@@ -122,6 +122,20 @@ public sealed class MsiPrerequisiteTests : IDisposable
     }
 
     [Fact]
+    public async Task Prerequisites_WhenNoWorkerWasDeployed_SayWhatDeploysIt()
+    {
+        // This suite deploys a stub under a folder name of its own, so the default place is empty.
+        MsiPrerequisites prerequisites = await CheckAsync(null, StubWorker.ExecutablePath);
+
+        string problem = Assert.Single(prerequisites.Problems);
+        Assert.Contains(
+            Path.Combine(AppContext.BaseDirectory, "worker", "Enigma.Msi.Worker.exe"),
+            problem,
+            StringComparison.Ordinal);
+        Assert.Contains("build/CopyWorkerOutput.targets", problem, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Prerequisites_WithNoProblems_AreSatisfiedByDefault()
         => Assert.True(new MsiPrerequisites().IsSatisfied);
 
