@@ -1,6 +1,6 @@
 # CODE-REVIEW-C893 — [Low] Await process exit in tests
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW (single-phase, finding TEST-04, severity Low)
 **Branch:** `review/code-review-c893-await-process-exit` — cut from the run-branch tip.
 **Run:** review/2026-12-29-review-findings-fixes
