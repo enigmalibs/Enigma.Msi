@@ -1,6 +1,6 @@
 # CODE-REVIEW-5C00 — [High] Commands do not await the InfoBar
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW (single-phase, finding ASYNC-01, severity High)
 **Branch:** `review/code-review-5c00-infobar-not-awaited` — cut from the run-branch tip.
 **Run:** review/2026-12-29-review-findings-fixes

@@ -21,6 +21,8 @@ no version of it was ever pushed to a feed.
 - **The installed app writes its log.** It went beside the executable, where a standard user cannot create a
   file under Program Files, so nothing was recorded. It is now written to
   `%LOCALAPPDATA%\Enigma.Msi\logs` (`~/.local/share/Enigma.Msi/logs` on Linux), and its size is limited.
+- **Build and Validate are available again at once.** Both stayed disabled until the notification with
+  their outcome was closed.
 - **Opening a damaged profile leaves the form alone.** A profile with a `null` section, such as
   `"install": null`, ended in the unexpected-error dialog with half of it loaded over the open package, and
   the next *Save* could write that mix to the open file. It is now refused with *Could not open the

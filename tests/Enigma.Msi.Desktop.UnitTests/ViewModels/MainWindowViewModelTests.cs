@@ -101,11 +101,11 @@ public sealed class MainWindowViewModelTests : IDisposable
     // ---- validate -----------------------------------------------------------------------------
 
     [Fact]
-    public async Task Validate_ReportsEveryProblemWithItsMemberPath()
+    public void Validate_ReportsEveryProblemWithItsMemberPath()
     {
         MainWindowViewModel viewModel = CreateViewModel();
 
-        await viewModel.ValidateCommand.ExecuteAsync(null);
+        viewModel.ValidateCommand.Execute(null);
 
         Assert.True(viewModel.HasValidationErrors);
         Assert.Contains(viewModel.ValidationErrors, error => error.Path == "appName");
@@ -116,13 +116,13 @@ public sealed class MainWindowViewModelTests : IDisposable
     }
 
     [Fact]
-    public async Task Validate_ReportsTheFormsOwnUnparseableTextFirst()
+    public void Validate_ReportsTheFormsOwnUnparseableTextFirst()
     {
         MainWindowViewModel viewModel = CreateViewModel();
         viewModel.Package.LoadFrom(TestPackages.CreateMinimalValid());
         viewModel.Package.Version = "not a version";
 
-        await viewModel.ValidateCommand.ExecuteAsync(null);
+        viewModel.ValidateCommand.Execute(null);
 
         MsiValidationError first = viewModel.ValidationErrors[0];
         Assert.Equal("version", first.Path);
@@ -130,27 +130,27 @@ public sealed class MainWindowViewModelTests : IDisposable
     }
 
     [Fact]
-    public async Task Validate_AlsoRunsTheEnvironmentRules()
+    public void Validate_AlsoRunsTheEnvironmentRules()
     {
         MainWindowViewModel viewModel = CreateViewModel();
         MsiPackage package = TestPackages.CreateMinimalValid();
         package.Install.ReleasePath = Path.Combine(_tempDirectory, "missing-release");
         viewModel.Package.LoadFrom(package);
 
-        await viewModel.ValidateCommand.ExecuteAsync(null);
+        viewModel.ValidateCommand.Execute(null);
 
         Assert.Contains(viewModel.ValidationErrors, error => error.Path == "install.releasePath");
     }
 
     [Fact]
-    public async Task Validate_ClearsTheProblemsOnceTheyAreFixed()
+    public void Validate_ClearsTheProblemsOnceTheyAreFixed()
     {
         MainWindowViewModel viewModel = CreateViewModel();
-        await viewModel.ValidateCommand.ExecuteAsync(null);
+        viewModel.ValidateCommand.Execute(null);
         Assert.True(viewModel.HasValidationErrors);
 
         viewModel.Package.LoadFrom(CreateBuildablePackage());
-        await viewModel.ValidateCommand.ExecuteAsync(null);
+        viewModel.ValidateCommand.Execute(null);
 
         Assert.False(viewModel.HasValidationErrors);
         Assert.Equal("The package is valid.", viewModel.StatusMessage);
@@ -265,6 +265,40 @@ public sealed class MainWindowViewModelTests : IDisposable
         Assert.False(viewModel.CancelBuildCommand.CanExecute(null));
         Assert.Contains("Build cancelled.", viewModel.BuildLog);
         Assert.Equal("Build cancelled.", viewModel.StatusMessage);
+    }
+
+    // The bar's task ends when the user closes it. These two leave it open, as a user reading it does.
+    [Fact]
+    public void Validate_IsAvailableAgainWhileItsNotificationIsOpen()
+    {
+        MainWindowViewModel viewModel = CreateViewModel();
+        LeaveNotificationsOpen();
+
+        viewModel.ValidateCommand.Execute(null);
+
+        _ = _infoBarService.Received(1).ShowAsync(Arg.Any<Action<InfoBar>>());
+        Assert.True(viewModel.ValidateCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task Build_IsAvailableAgainWhileItsNotificationIsOpen()
+    {
+        MainWindowViewModel viewModel = CreateViewModel();
+        viewModel.Package.LoadFrom(CreateBuildablePackage());
+        bool? buildingWhenReported = null;
+        _infoBarService
+            .When(bar => bar.ShowAsync(Arg.Any<Action<InfoBar>>()))
+            .Do(_ => buildingWhenReported = viewModel.IsBuilding);
+        LeaveNotificationsOpen();
+
+        await viewModel.BuildCommand.ExecuteAsync(null).WaitAsync(
+            TimeSpan.FromSeconds(10),
+            TestContext.Current.CancellationToken);
+
+        Assert.False(buildingWhenReported);
+        Assert.False(viewModel.IsBuilding);
+        Assert.True(viewModel.BuildCommand.CanExecute(null));
+        Assert.False(viewModel.CancelBuildCommand.CanExecute(null));
     }
 
     // ---- the build overlay --------------------------------------------------------------------
@@ -520,7 +554,7 @@ public sealed class MainWindowViewModelTests : IDisposable
     public async Task QuickStart_Applied_ClearsTheProblemsAndTheOpenPath()
     {
         MainWindowViewModel viewModel = CreateViewModel();
-        await viewModel.ValidateCommand.ExecuteAsync(null);
+        viewModel.ValidateCommand.Execute(null);
         Assert.NotEmpty(viewModel.ValidationErrors);
         viewModel.CurrentFilePath = TempPath("open.msipkg.json");
         _quickStartDialog.ShowAsync().Returns(CreateSettings());
@@ -576,7 +610,7 @@ public sealed class MainWindowViewModelTests : IDisposable
         _quickStartDialog.ShowAsync().Returns(CreateSettingsForARealFolder());
 
         await viewModel.QuickStartCommand.ExecuteAsync(null);
-        await viewModel.ValidateCommand.ExecuteAsync(null);
+        viewModel.ValidateCommand.Execute(null);
 
         Assert.Empty(viewModel.ValidationErrors);
         Assert.True(viewModel.BuildCommand.CanExecute(null));
@@ -712,7 +746,7 @@ public sealed class MainWindowViewModelTests : IDisposable
         string openPath = WriteProfile("open.msipkg.json", MsiPackageJson.Serialize(open));
         _pathPicker.PickProfileToOpenAsync().Returns(openPath);
         await viewModel.OpenCommand.ExecuteAsync(null);
-        await viewModel.ValidateCommand.ExecuteAsync(null);
+        viewModel.ValidateCommand.Execute(null);
         MsiValidationError[] problems = [.. viewModel.ValidationErrors];
 
         string brokenPath = WriteProfile("broken.msipkg.json", WithNull(TestPackages.CreateFull(), section));
@@ -789,6 +823,9 @@ public sealed class MainWindowViewModelTests : IDisposable
         _aboutDialog,
         _quickStartDialog,
         NullLogger<MainWindowViewModel>.Instance);
+
+    private void LeaveNotificationsOpen()
+        => _infoBarService.ShowAsync(Arg.Any<Action<InfoBar>>()).Returns(new TaskCompletionSource().Task);
 
     // The overlay is modal, so *when* it comes down matters as much as that it does: an outcome reported
     // while it is still up is unreadable behind the dimming. Recording the two calls in one list is what

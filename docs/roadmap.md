@@ -57,7 +57,7 @@ Single registry of all tracked work items. Details live in `docs/plan/<ID>.md`; 
 | FEATURE-F30B     | Desktop app 1.9.0 release                                   | DONE        | docs/plan/FEATURE-F30B.md     |
 | CODE-REVIEW-3407 | [High] Log to a per-user folder                             | DONE        | docs/plan/CODE-REVIEW-3407.md |
 | CODE-REVIEW-0371 | [High] Open rejects a null section                          | DONE        | docs/plan/CODE-REVIEW-0371.md |
-| CODE-REVIEW-5C00 | [High] Commands do not await the InfoBar                    | IN PROGRESS | docs/plan/CODE-REVIEW-5C00.md |
+| CODE-REVIEW-5C00 | [High] Commands do not await the InfoBar                    | DONE        | docs/plan/CODE-REVIEW-5C00.md |
 | CODE-REVIEW-FDE1 | [Medium] Split MainWindowViewModel                          | TODO        | docs/plan/CODE-REVIEW-FDE1.md |
 | CODE-REVIEW-5405 | [Medium] One MSI file-name rule                             | TODO        | docs/plan/CODE-REVIEW-5405.md |
 | CODE-REVIEW-EF02 | [Medium] Build I/O failures are results                     | TODO        | docs/plan/CODE-REVIEW-EF02.md |

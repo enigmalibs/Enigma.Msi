@@ -212,21 +212,19 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     /// <summary>Reports every problem with the package, without touching the worker.</summary>
     [RelayCommand]
-    private async Task ValidateAsync()
+    private void Validate()
     {
         int count = RefreshValidationErrors();
 
         if (count == 0)
         {
             StatusMessage = "The package is valid.";
-            await ShowInfoBarAsync("Valid", "The package passed every check.", InfoBarSeverity.Success)
-                .ConfigureAwait(true);
+            Notify(new("Valid", "The package passed every check.", InfoBarSeverity.Success));
             return;
         }
 
         StatusMessage = FormatProblemCount(count);
-        await ShowInfoBarAsync("Not valid", FormatProblemCount(count), InfoBarSeverity.Error)
-            .ConfigureAwait(true);
+        Notify(new("Not valid", FormatProblemCount(count), InfoBarSeverity.Error));
     }
 
     /// <summary>Validates, runs the pre-flight check, then builds the MSI through the worker.</summary>
@@ -238,26 +236,44 @@ public sealed partial class MainWindowViewModel : ObservableObject
         if (problems > 0)
         {
             StatusMessage = FormatProblemCount(problems);
-            await ShowInfoBarAsync(
-                    "Cannot build",
-                    $"{FormatProblemCount(problems)} Fix them and try again.",
-                    InfoBarSeverity.Error)
-                .ConfigureAwait(true);
+            Notify(new("Cannot build", $"{FormatProblemCount(problems)} Fix them and try again.", InfoBarSeverity.Error));
             return;
         }
+
+        Notification outcome;
 
         _buildCancellation = new CancellationTokenSource();
         IsBuilding = true;
 
         try
         {
-            CancellationToken cancellationToken = _buildCancellation.Token;
-
             // Up before the pre-flight check, so even the fast failures are shown as "something is
-            // happening" rather than as a window that ignored the button. Every path below takes it down
-            // again before it reports, so no outcome is ever read through the dimming.
+            // happening" rather than as a window that ignored the button.
             await _buildProgress.ShowAsync(CancelBuildCommand).ConfigureAwait(true);
 
+            outcome = await RunBuildAsync(_buildCancellation.Token).ConfigureAwait(true);
+        }
+        finally
+        {
+            // On every path, an unexpected exception included: the overlay is modal, so leaving it up would
+            // lock the window.
+            await _buildProgress.HideAsync().ConfigureAwait(true);
+
+            IsBuilding = false;
+            _buildCancellation.Dispose();
+            _buildCancellation = null;
+        }
+
+        // Last, when the overlay is down and the window is back in its idle state: no outcome is read through
+        // the dimming, and Build is live again whatever the user does with the notification.
+        Notify(outcome);
+    }
+
+    // The build itself: writes the log and the status line, and hands back what to tell the user.
+    private async Task<Notification> RunBuildAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
             MsiPrerequisites prerequisites = await _buildService
                 .CheckPrerequisitesAsync(cancellationToken)
                 .ConfigureAwait(true);
@@ -270,13 +286,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 }
 
                 StatusMessage = "The build environment is not ready.";
-                await _buildProgress.HideAsync().ConfigureAwait(true);
-                await ShowInfoBarAsync(
-                        "Cannot build",
-                        string.Join(" ", prerequisites.Problems),
-                        InfoBarSeverity.Error)
-                    .ConfigureAwait(true);
-                return;
+                return new("Cannot build", string.Join(" ", prerequisites.Problems), InfoBarSeverity.Error);
             }
 
             StatusMessage = "Building…";
@@ -286,27 +296,13 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 .BuildAsync(Package.ToPackage(), new LogSink(AppendLog), cancellationToken)
                 .ConfigureAwait(true);
 
-            await _buildProgress.HideAsync().ConfigureAwait(true);
-            await ReportBuildResultAsync(result).ConfigureAwait(true);
+            return RecordBuildResult(result);
         }
         catch (OperationCanceledException)
         {
             AppendLog("Build cancelled.");
             StatusMessage = "Build cancelled.";
-            await _buildProgress.HideAsync().ConfigureAwait(true);
-            await ShowInfoBarAsync("Cancelled", "The build was cancelled.", InfoBarSeverity.Warning)
-                .ConfigureAwait(true);
-        }
-        finally
-        {
-            // Belt and braces: hiding is idempotent, so this only ever fires for a path that did not get
-            // to its own hide — an unexpected exception. The overlay is modal; leaving it up would lock
-            // the window.
-            await _buildProgress.HideAsync().ConfigureAwait(true);
-
-            IsBuilding = false;
-            _buildCancellation.Dispose();
-            _buildCancellation = null;
+            return new("Cancelled", "The build was cancelled.", InfoBarSeverity.Warning);
         }
     }
 
@@ -403,15 +399,13 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     private bool CanCancelBuild => IsBuilding;
 
-    private async Task ReportBuildResultAsync(MsiBuildResult result)
+    private Notification RecordBuildResult(MsiBuildResult result)
     {
         if (result.Success)
         {
             AppendLog($"Built {result.MsiPath}.");
             StatusMessage = $"Built {result.MsiPath}.";
-            await ShowInfoBarAsync("Build succeeded", result.MsiPath ?? string.Empty, InfoBarSeverity.Success)
-                .ConfigureAwait(true);
-            return;
+            return new("Build succeeded", result.MsiPath ?? string.Empty, InfoBarSeverity.Success);
         }
 
         foreach (string error in result.Errors)
@@ -421,11 +415,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
         _logger.LogWarning("The build failed with {ErrorCount} error(s).", result.Errors.Count);
         StatusMessage = "The build failed.";
-        await ShowInfoBarAsync(
-                "Build failed",
-                result.Errors.Count == 0 ? "The worker reported no reason." : result.Errors[0],
-                InfoBarSeverity.Error)
-            .ConfigureAwait(true);
+        return new(
+            "Build failed",
+            result.Errors.Count == 0 ? "The worker reported no reason." : result.Errors[0],
+            InfoBarSeverity.Error);
     }
 
     // JSON can say null where the model never does ("install": null). Such a profile is refused rather than
@@ -504,12 +497,14 @@ public sealed partial class MainWindowViewModel : ObservableObject
             $"{path}{Environment.NewLine}{Environment.NewLine}{exception.Message}",
             "OK");
 
-    private Task ShowInfoBarAsync(string title, string message, InfoBarSeverity severity)
-        => _infoBarService.ShowAsync(bar =>
+    // Started, never awaited: the task ends when the user closes the bar, and a command that waited for that
+    // would stay busy — and its button disabled — for as long as the message is on screen.
+    private void Notify(Notification notification)
+        => _ = _infoBarService.ShowAsync(bar =>
         {
-            bar.Title = title;
-            bar.Message = message;
-            bar.Severity = severity;
+            bar.Title = notification.Title;
+            bar.Message = notification.Message;
+            bar.Severity = notification.Severity;
         });
 
     // One post for both consumers: the log pane and the overlay's message line are the same line arriving
@@ -526,6 +521,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
             CultureInfo.CurrentCulture,
             count == 1 ? "{0} problem found." : "{0} problems found.",
             count);
+
+    private readonly record struct Notification(string Title, string Message, InfoBarSeverity Severity);
 
     /// <summary>
     /// Hands each streamed worker line straight to <see cref="AppendLog"/>. Deliberately not
