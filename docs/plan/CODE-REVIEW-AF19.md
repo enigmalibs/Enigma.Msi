@@ -1,6 +1,6 @@
 # CODE-REVIEW-AF19 — [Low] Share repeated XAML styles
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW (single-phase, finding XAML-01, severity Low)
 **Branch:** `review/code-review-af19-shared-xaml-styles` — cut from the run-branch tip.
 **Run:** review/2026-12-29-review-findings-fixes

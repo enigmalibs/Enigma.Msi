@@ -1,4 +1,5 @@
 using System.Linq;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
 using Avalonia.Threading;
@@ -172,6 +173,40 @@ public sealed class MainWindowTests(HeadlessAvaloniaFixture headless)
                 ScrollViewer scroller = LogScroller(window);
                 Assert.True(scroller.Extent.Width > scroller.Viewport.Width);
                 Assert.Equal(0d, scroller.Offset.X);
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+    }
+
+    [Fact]
+    public void TheSharedStyles_ReachTheWindow()
+    {
+        headless.Run(() =>
+        {
+            MainWindow window = Show(out MainWindowViewModel viewModel);
+
+            try
+            {
+                TextBlock empty = window
+                    .GetVisualDescendants()
+                    .OfType<TextBlock>()
+                    .Single(text => text.Text == "Nothing to report yet — press Validate.");
+                Assert.Equal(1d, empty.Opacity);
+                Assert.True(window.TryFindResource("EnigmaForegroundSecondaryBrush", window.ActualThemeVariant, out object? secondary));
+                Assert.Same(secondary, empty.Foreground);
+
+                Button clear = window
+                    .GetVisualDescendants()
+                    .OfType<Button>()
+                    .Single(button => button.Command == viewModel.ClearLogCommand);
+                Assert.Equal(new Thickness(6, 2), clear.Padding);
+
+                Assert.Equal(
+                    ["Consolas", "Menlo", "monospace"],
+                    window.FindControl<ItemsControl>("LogLines")!.FontFamily.FamilyNames);
             }
             finally
             {

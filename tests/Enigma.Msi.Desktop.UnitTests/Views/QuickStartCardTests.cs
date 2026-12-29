@@ -1,4 +1,5 @@
 using System.Linq;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.VisualTree;
 using Enigma.Avalonia.Desktop.Controls.Editors;
@@ -64,6 +65,31 @@ public sealed class QuickStartCardTests(HeadlessAvaloniaFixture headless)
         // The first message of the card that is not a hint: it sits right under the file-name field.
         static TextBlock Warning(Window window)
             => ((StackPanel)Editor(window, "MSI file name").Parent!).Children.OfType<TextBlock>().Last();
+    }
+
+    [Fact]
+    public void TheSharedStyles_ReachTheCard()
+    {
+        headless.Run(() =>
+        {
+            Window window = Show(new QuickStartViewModel(Substitute.For<IPathPickerService>()));
+
+            try
+            {
+                Assert.All(
+                    window.GetVisualDescendants().OfType<TextBlock>().Where(text => text.Classes.Contains("hint")),
+                    hint => Assert.Equal(11d, hint.FontSize),
+                    throwIfEmpty: true);
+                Assert.All(
+                    window.GetVisualDescendants().OfType<Button>().Where(button => button.Content as string == "Browse…"),
+                    browse => Assert.Equal(new Thickness(4, 2), browse.Padding),
+                    throwIfEmpty: true);
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
     }
 
     private static TextEditor Editor(Window window, string title)

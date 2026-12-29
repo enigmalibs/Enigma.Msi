@@ -4,6 +4,29 @@
 
   <Application.Styles>
     <FluentTheme />
+
+    <!-- What more than one view, or more than one place in a view, uses. -->
+
+    <!-- The permanent hint under a field. A placeholder disappears the moment typing starts, which is
+         exactly when the hint is needed; this is what survives. -->
+    <Style Selector="TextBlock.hint">
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="Foreground" Value="{DynamicResource EnigmaForegroundTertiaryBrush}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="Margin" Value="0,4,0,0" />
+    </Style>
+
+    <Style Selector="TextBlock.secondary">
+      <Setter Property="Foreground" Value="{DynamicResource EnigmaForegroundSecondaryBrush}" />
+    </Style>
+
+    <!-- A button inside an editor; "wide" is the icon button beside a title. -->
+    <Style Selector="Button.compact">
+      <Setter Property="Padding" Value="4,2" />
+    </Style>
+    <Style Selector="Button.compact.wide">
+      <Setter Property="Padding" Value="6,2" />
+    </Style>
   </Application.Styles>
 
   <Application.Resources>
@@ -13,6 +36,8 @@
              none of the Enigma* keys the controls are templated against. -->
         <ResourceInclude Source="avares://Enigma.Avalonia.Desktop/Themes/Fluent.axaml" />
       </ResourceDictionary.MergedDictionaries>
+
+      <FontFamily x:Key="MonospaceFont">Consolas, Menlo, monospace</FontFamily>
     </ResourceDictionary>
   </Application.Resources>
 </Application>

@@ -69,7 +69,7 @@ Single registry of all tracked work items. Details live in `docs/plan/<ID>.md`; 
 | CODE-REVIEW-E011 | [Medium] Virtualised build log                              | DONE   | docs/plan/CODE-REVIEW-E011.md |
 | CODE-REVIEW-F941 | [Medium] Bound the safety net's memory                      | DONE   | docs/plan/CODE-REVIEW-F941.md |
 | CODE-REVIEW-9E6E | [Low] Share the file-access filter                          | DONE   | docs/plan/CODE-REVIEW-9E6E.md |
-| CODE-REVIEW-AF19 | [Low] Share repeated XAML styles                            | TODO   | docs/plan/CODE-REVIEW-AF19.md |
+| CODE-REVIEW-AF19 | [Low] Share repeated XAML styles                            | DONE   | docs/plan/CODE-REVIEW-AF19.md |
 | CODE-REVIEW-8612 | [Low] Theme the error dialog icon                           | TODO   | docs/plan/CODE-REVIEW-8612.md |
 | CODE-REVIEW-221E | [Low] Log fatal errors as Critical                          | TODO   | docs/plan/CODE-REVIEW-221E.md |
 | CODE-REVIEW-1468 | [Low] Log completed operations                              | TODO   | docs/plan/CODE-REVIEW-1468.md |

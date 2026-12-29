@@ -16,17 +16,6 @@
         Width="1200" Height="800"
         MinWidth="900" MinHeight="600"
         Background="{DynamicResource EnigmaBackgroundBrush}">
-  <Window.Styles>
-    <!-- The permanent variable hints under the three token fields. A placeholder disappears the moment
-         typing starts, which is exactly when the tokens are needed; this is what survives. -->
-    <Style Selector="TextBlock.hint">
-      <Setter Property="FontSize" Value="11" />
-      <Setter Property="Foreground" Value="{DynamicResource EnigmaForegroundTertiaryBrush}" />
-      <Setter Property="TextWrapping" Value="Wrap" />
-      <Setter Property="Margin" Value="0,4,0,0" />
-    </Style>
-  </Window.Styles>
-
   <Window.Resources>
     <!-- One template, used for both dialog sequences: an ordered list with add/remove/reorder, because
          the sequences are ordered and the order is not the enum's. -->
@@ -154,7 +143,7 @@
                                     PlaceholderText="GUID of this exact version">
                   <editors:TextEditor.ActionContent>
                     <Button Command="{Binding Package.NewProductIdCommand}"
-                            Padding="4,2"
+                            Classes="compact"
                             ToolTip.Tip="Generate a new GUID">
                       <ei:Icon Kind="ArrowsClockwise" />
                     </Button>
@@ -165,7 +154,7 @@
                                     PlaceholderText="GUID of the product line — keep it constant">
                   <editors:TextEditor.ActionContent>
                     <Button Command="{Binding Package.NewUpgradeCodeCommand}"
-                            Padding="4,2"
+                            Classes="compact"
                             ToolTip.Tip="Generate a new GUID">
                       <ei:Icon Kind="ArrowsClockwise" />
                     </Button>
@@ -204,7 +193,7 @@
                   <editors:TextEditor.ActionContent>
                     <Button Content="Browse…"
                             Command="{Binding Package.BrowseReleasePathCommand}"
-                            Padding="4,2" />
+                            Classes="compact" />
                   </editors:TextEditor.ActionContent>
                 </editors:TextEditor>
                 <editors:TextEditor Title="Output folder"
@@ -213,7 +202,7 @@
                   <editors:TextEditor.ActionContent>
                     <Button Content="Browse…"
                             Command="{Binding Package.BrowseOutputPathCommand}"
-                            Padding="4,2" />
+                            Classes="compact" />
                   </editors:TextEditor.ActionContent>
                 </editors:TextEditor>
                 <editors:TextEditor Title="MSI file name"
@@ -238,7 +227,7 @@
                     <editors:TextEditor.ActionContent>
                       <Button Content="Browse…"
                               Command="{Binding Package.BrowseProductIconCommand}"
-                              Padding="4,2" />
+                              Classes="compact" />
                     </editors:TextEditor.ActionContent>
                   </editors:TextEditor>
                   <editors:MultiLineTextEditor Title="Comments"
@@ -271,7 +260,7 @@
                   </StackPanel>
                 </Button>
                 <TextBlock Text="No shortcuts. The installer will create none."
-                           Opacity="0.7"
+                           Classes="secondary"
                            IsVisible="{Binding !Package.HasShortcuts}" />
                 <!-- An ItemsControl, not a ListBox: a row is a form, not something to select. The
                      selection was what made clicking into an editor flash the row's selected/pressed
@@ -293,7 +282,7 @@
                                          VerticalAlignment="Center"
                                          TextTrimming="CharacterEllipsis" />
                               <Button Grid.Column="1"
-                                      Padding="6,2"
+                                      Classes="compact wide"
                                       ToolTip.Tip="Remove this shortcut"
                                       Command="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).Package.RemoveShortcutCommand}"
                                       CommandParameter="{Binding}">
@@ -369,7 +358,7 @@
             <ei:Icon Kind="Warning" VerticalAlignment="Center" />
             <TextBlock Text="Problems" FontWeight="SemiBold" VerticalAlignment="Center" />
             <TextBlock Text="{Binding ValidationErrors.Count, StringFormat='({0})'}"
-                       Opacity="0.7" VerticalAlignment="Center" />
+                       Classes="secondary" VerticalAlignment="Center" />
           </StackPanel>
 
           <Border Grid.Row="1" MaxHeight="220" Margin="0,0,0,16"
@@ -378,7 +367,7 @@
             <ScrollViewer>
               <StackPanel>
                 <TextBlock Text="Nothing to report yet — press Validate."
-                           Opacity="0.7" Margin="10"
+                           Classes="secondary" Margin="10"
                            IsVisible="{Binding !HasValidationErrors}" />
                 <ItemsControl ItemsSource="{Binding ValidationErrors}" Margin="10,6" />
               </StackPanel>
@@ -388,7 +377,7 @@
           <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8" Margin="0,0,0,8">
             <ei:Icon Kind="Monitor" VerticalAlignment="Center" />
             <TextBlock Text="Build log" FontWeight="SemiBold" VerticalAlignment="Center" />
-            <Button Command="{Binding ClearLogCommand}" Padding="6,2" ToolTip.Tip="Clear the log">
+            <Button Command="{Binding ClearLogCommand}" Classes="compact wide" ToolTip.Tip="Clear the log">
               <ei:Icon Kind="Broom" />
             </Button>
           </StackPanel>
@@ -400,7 +389,7 @@
             <ScrollViewer x:Name="LogScroller" HorizontalScrollBarVisibility="Auto">
               <ItemsControl x:Name="LogLines"
                             ItemsSource="{Binding BuildLog}"
-                            FontFamily="Consolas, Menlo, monospace"
+                            FontFamily="{StaticResource MonospaceFont}"
                             FontSize="12"
                             Margin="10,6">
                 <ItemsControl.ItemsPanel>

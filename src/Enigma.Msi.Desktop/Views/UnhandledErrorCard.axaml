@@ -52,7 +52,7 @@
                  MaxHeight="220"
                  MaxWidth="560"
                  FontSize="12"
-                 FontFamily="Consolas, Menlo, monospace"
+                 FontFamily="{StaticResource MonospaceFont}"
                  ScrollViewer.HorizontalScrollBarVisibility="Auto"
                  ScrollViewer.VerticalScrollBarVisibility="Auto"
                  AutomationProperties.Name="The details of the error" />
