@@ -587,6 +587,24 @@ public sealed class MainWindowViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task Save_ToAPathThatCannotBeWritten_ReportsItAndKeepsTheOpenPath()
+    {
+        MainWindowViewModel viewModel = CreateViewModel();
+        viewModel.Package.LoadFrom(TestPackages.CreateMinimalValid());
+        string open = TempPath("open.msipkg.json");
+        viewModel.CurrentFilePath = open;
+        _pathPicker
+            .PickProfileToSaveAsync(Arg.Any<string?>())
+            .Returns(Path.Combine(_tempDirectory, "no-such-folder", "Widget.msipkg.json"));
+
+        await viewModel.SaveAsCommand.ExecuteAsync(null);
+
+        _ = _dialogs.Received(1).ReportFailureAsync("Could not save the profile", Arg.Any<string>());
+        Assert.Equal(open, viewModel.CurrentFilePath);
+        Assert.Equal("Ready.", viewModel.StatusMessage);
+    }
+
+    [Fact]
     public async Task Open_LoadsTheProfileIntoTheForm()
     {
         MainWindowViewModel viewModel = CreateViewModel();

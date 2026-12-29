@@ -1,6 +1,6 @@
 # CODE-REVIEW-20AF — [Medium] Test failure paths and dialogs
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW (single-phase, finding TEST-02, severity Medium)
 **Branch:** `review/code-review-20af-failure-path-tests` — cut from the run-branch tip.
 **Run:** review/2026-12-29-review-findings-fixes
