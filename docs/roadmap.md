@@ -65,7 +65,7 @@ Single registry of all tracked work items. Details live in `docs/plan/<ID>.md`; 
 | CODE-REVIEW-20AF | [Medium] Test failure paths and dialogs                     | DONE   | docs/plan/CODE-REVIEW-20AF.md |
 | CODE-REVIEW-9875 | [Medium] Coverage package for MTP v2                        | DONE   | docs/plan/CODE-REVIEW-9875.md |
 | CODE-REVIEW-EC9A | [Medium] Host built in App, no static                       | DONE   | docs/plan/CODE-REVIEW-EC9A.md |
-| CODE-REVIEW-DC81 | [Medium] Async profile file I/O                             | TODO   | docs/plan/CODE-REVIEW-DC81.md |
+| CODE-REVIEW-DC81 | [Medium] Async profile file I/O                             | DONE   | docs/plan/CODE-REVIEW-DC81.md |
 | CODE-REVIEW-E011 | [Medium] Virtualised build log                              | TODO   | docs/plan/CODE-REVIEW-E011.md |
 | CODE-REVIEW-F941 | [Medium] Bound the safety net's memory                      | TODO   | docs/plan/CODE-REVIEW-F941.md |
 | CODE-REVIEW-9E6E | [Low] Share the file-access filter                          | TODO   | docs/plan/CODE-REVIEW-9E6E.md |

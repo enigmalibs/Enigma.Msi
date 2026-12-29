@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.IO;
 using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
 using Enigma.Msi.Model;
 using Enigma.Msi.Serialization;
 
@@ -10,17 +12,17 @@ namespace Enigma.Msi.Desktop.Services;
 public sealed class ProfileStore : IProfileStore
 {
     /// <inheritdoc />
-    public MsiPackage Load(string path)
+    public async Task<MsiPackage> LoadAsync(string path, CancellationToken cancellationToken = default)
     {
-        MsiPackage package = MsiPackageJson.Deserialize(File.ReadAllText(path));
+        MsiPackage package = MsiPackageJson.Deserialize(await File.ReadAllTextAsync(path, cancellationToken));
         RequireEverySection(package);
 
         return package;
     }
 
     /// <inheritdoc />
-    public void Save(string path, MsiPackage package)
-        => File.WriteAllText(path, MsiPackageJson.Serialize(package));
+    public Task SaveAsync(string path, MsiPackage package, CancellationToken cancellationToken = default)
+        => File.WriteAllTextAsync(path, MsiPackageJson.Serialize(package), cancellationToken);
 
     // JSON can say null where the model never does ("install": null). Such a profile is refused rather than
     // patched up: replacing the section would drop what the file held without a word. A blank or missing

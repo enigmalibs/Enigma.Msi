@@ -1,6 +1,8 @@
 using System;
 using System.IO;
 using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
 using Enigma.Msi.Desktop.Services;
 using Enigma.Msi.Model;
 using Enigma.Msi.Serialization;
@@ -21,14 +23,14 @@ public sealed class ProfileStoreTests : IDisposable
     public void Dispose() => File.Delete(_path);
 
     [Fact]
-    public void Save_ThenLoad_ReturnsTheSamePackage()
+    public async Task Save_ThenLoad_ReturnsTheSamePackage()
     {
         MsiPackage package = TestPackages.CreateFull();
 
-        _store.Save(_path, package);
+        await _store.SaveAsync(_path, package, TestContext.Current.CancellationToken);
 
         Assert.Equal(MsiPackageJson.Serialize(package), File.ReadAllText(_path));
-        Assert.Equal(MsiPackageJson.Serialize(package), MsiPackageJson.Serialize(_store.Load(_path)));
+        Assert.Equal(MsiPackageJson.Serialize(package), MsiPackageJson.Serialize(await LoadAsync()));
     }
 
     [Theory]
@@ -38,24 +40,38 @@ public sealed class ProfileStoreTests : IDisposable
     [InlineData("""{ "shortcuts": [{}, null] }""", "'shortcuts[1]'")]
     [InlineData("""{ "ui": { "installDialogs": null } }""", "'ui.installDialogs'")]
     [InlineData("""{ "ui": { "modifyDialogs": null } }""", "'ui.modifyDialogs'")]
-    public void Load_ANullSection_NamesIt(string json, string expected)
+    public async Task Load_ANullSection_NamesIt(string json, string expected)
     {
         File.WriteAllText(_path, json);
 
-        JsonException exception = Assert.Throws<JsonException>(() => _store.Load(_path));
+        JsonException exception = await Assert.ThrowsAsync<JsonException>(LoadAsync);
 
         Assert.Contains(expected, exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void Load_AnEmptyObject_IsAnIncompletePackage()
+    public async Task Load_AnEmptyObject_IsAnIncompletePackage()
     {
         File.WriteAllText(_path, "{}");
 
-        Assert.Equal(string.Empty, _store.Load(_path).AppName);
+        Assert.Equal(string.Empty, (await LoadAsync()).AppName);
     }
 
     [Fact]
-    public void Load_AMissingFile_Throws()
-        => Assert.Throws<FileNotFoundException>(() => _store.Load(_path));
+    public async Task Load_AMissingFile_Throws()
+        => await Assert.ThrowsAsync<FileNotFoundException>(LoadAsync);
+
+    [Fact]
+    public async Task ACancelledToken_ReadsAndWritesNothing()
+    {
+        var cancelled = new CancellationToken(canceled: true);
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => _store.SaveAsync(_path, TestPackages.CreateMinimalValid(), cancelled));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => _store.LoadAsync(_path, cancelled));
+
+        Assert.False(File.Exists(_path));
+    }
+
+    private Task<MsiPackage> LoadAsync() => _store.LoadAsync(_path, TestContext.Current.CancellationToken);
 }

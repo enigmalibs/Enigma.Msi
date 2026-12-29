@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json.Nodes;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Input;
 using Enigma.Avalonia.Desktop.Controls.InfoBar;
@@ -684,6 +685,50 @@ public sealed class MainWindowViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task Open_FromASlowDisk_LeavesTheFormAloneUntilTheProfileIsThere()
+    {
+        IProfileStore store = Substitute.For<IProfileStore>();
+        var read = new TaskCompletionSource<MsiPackage>();
+        store.LoadAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(read.Task);
+        MainWindowViewModel viewModel = CreateViewModel(store);
+        viewModel.Package.AppName = "Untouched";
+        _pathPicker.PickProfileToOpenAsync().Returns("Widget.msipkg.json");
+
+        Task open = viewModel.OpenCommand.ExecuteAsync(null);
+
+        Assert.False(open.IsCompleted);
+        Assert.Equal("Untouched", viewModel.Package.AppName);
+        AssertPackageCannotBeReplaced(viewModel, true);
+
+        read.SetResult(TestPackages.CreateFull());
+        await open;
+
+        Assert.Equal(TestPackages.CreateFull().AppName, viewModel.Package.AppName);
+        AssertPackageCannotBeReplaced(viewModel, false);
+    }
+
+    [Fact]
+    public async Task Save_ToASlowDisk_HoldsBackWhatWouldReplaceThePackage()
+    {
+        IProfileStore store = Substitute.For<IProfileStore>();
+        var write = new TaskCompletionSource();
+        store.SaveAsync(Arg.Any<string>(), Arg.Any<MsiPackage>(), Arg.Any<CancellationToken>()).Returns(write.Task);
+        MainWindowViewModel viewModel = CreateViewModel(store);
+        viewModel.CurrentFilePath = "Widget.msipkg.json";
+
+        Task save = viewModel.SaveCommand.ExecuteAsync(null);
+
+        Assert.False(save.IsCompleted);
+        AssertPackageCannotBeReplaced(viewModel, true);
+
+        write.SetException(new IOException("The network share went away."));
+        await save;
+
+        _ = _dialogs.Received(1).ReportFailureAsync("Could not save the profile", Arg.Any<string>());
+        AssertPackageCannotBeReplaced(viewModel, false);
+    }
+
+    [Fact]
     public async Task Open_Cancelled_ChangesNothing()
     {
         MainWindowViewModel viewModel = CreateViewModel();
@@ -717,10 +762,10 @@ public sealed class MainWindowViewModelTests : IDisposable
 
     // The build coordinator and the profile store are the real ones, over a fake build service and temp
     // files: what the window does with them is what these tests are about.
-    private MainWindowViewModel CreateViewModel() => new(
+    private MainWindowViewModel CreateViewModel(IProfileStore? profileStore = null) => new(
         new PackageEditorViewModel(_pathPicker),
         new MsiPackageValidator(),
-        new ProfileStore(),
+        profileStore ?? new ProfileStore(),
         new BuildCoordinator(
             _buildService,
             _buildProgress,
@@ -786,6 +831,15 @@ public sealed class MainWindowViewModelTests : IDisposable
 
         return new QuickStartSettings(
             "Widget", "2.1.0", "Widget.2.1.0", "Contoso AG", release, output, icon, @"bin\Widget.exe");
+    }
+
+    private static void AssertPackageCannotBeReplaced(MainWindowViewModel viewModel, bool held)
+    {
+        Assert.Equal(!held, viewModel.NewCommand.CanExecute(null));
+        Assert.Equal(!held, viewModel.OpenCommand.CanExecute(null));
+        Assert.Equal(!held, viewModel.SaveCommand.CanExecute(null));
+        Assert.Equal(!held, viewModel.SaveAsCommand.CanExecute(null));
+        Assert.Equal(!held, viewModel.QuickStartCommand.CanExecute(null));
     }
 
     private string WriteProfile(string fileName, string json)

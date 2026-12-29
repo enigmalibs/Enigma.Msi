@@ -1,6 +1,6 @@
 # CODE-REVIEW-DC81 — [Medium] Async profile file I/O
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW (single-phase, finding PERF-01, severity Medium)
 **Branch:** `review/code-review-dc81-async-profile-io` — cut from the run-branch tip.
 **Run:** review/2026-12-29-review-findings-fixes

@@ -48,6 +48,14 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [NotifyCanExecuteChangedFor(nameof(CancelBuildCommand))]
     private bool _isBuilding;
 
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(NewCommand))]
+    [NotifyCanExecuteChangedFor(nameof(OpenCommand))]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
+    [NotifyCanExecuteChangedFor(nameof(SaveAsCommand))]
+    [NotifyCanExecuteChangedFor(nameof(QuickStartCommand))]
+    private bool _isFileBusy;
+
     /// <summary>Creates the window's ViewModel.</summary>
     /// <param name="package">The form this window edits.</param>
     /// <param name="validator">Checks the package before a build, and on demand.</param>
@@ -114,7 +122,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         : $"Enigma.Msi — {Path.GetFileName(CurrentFilePath)}";
 
     /// <summary>Starts a new, empty package. Discards whatever is in the form.</summary>
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanReplacePackage))]
     private void New()
     {
         Package.Reset();
@@ -125,7 +133,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     }
 
     /// <summary>Opens a <c>.msipkg.json</c> profile into the form.</summary>
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanReplacePackage))]
     private async Task OpenAsync()
     {
         if (await _pathPicker.PickProfileToOpenAsync().ConfigureAwait(true) is not { } path)
@@ -133,11 +141,13 @@ public sealed partial class MainWindowViewModel : ObservableObject
             return;
         }
 
+        IsFileBusy = true;
+
         try
         {
             // Loaded in full before the form is touched: a load that failed half-way would leave a mix of two
             // packages under the path of the first, and the next save would write it there.
-            Package.LoadFrom(_profileStore.Load(path));
+            Package.LoadFrom(await _profileStore.LoadAsync(path));
             ValidationErrors.Clear();
             CurrentFilePath = path;
             StatusMessage = $"Opened {Path.GetFileName(path)}.";
@@ -149,10 +159,14 @@ public sealed partial class MainWindowViewModel : ObservableObject
             _logger.LogError(exception, "Could not open the profile {Path}.", path);
             await ReportFileFailureAsync("Could not open the profile", path, exception).ConfigureAwait(true);
         }
+        finally
+        {
+            IsFileBusy = false;
+        }
     }
 
     /// <summary>Saves to the open profile, asking for a path the first time.</summary>
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanReplacePackage))]
     private async Task SaveAsync()
     {
         if (CurrentFilePath is not { } path)
@@ -165,7 +179,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     }
 
     /// <summary>Saves to a profile path the user chooses.</summary>
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanReplacePackage))]
     private async Task SaveAsAsync()
     {
         if (await _pathPicker.PickProfileToSaveAsync(SuggestedFileName()).ConfigureAwait(true) is not { } path)
@@ -259,7 +273,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     /// <summary>
     /// Asks the eight quick-start questions and fills the form from the answers.
     /// </summary>
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanReplacePackage))]
     private async Task QuickStartAsync()
     {
         if (await _dialogs.ShowQuickStartAsync().ConfigureAwait(true) is not { } settings)
@@ -303,6 +317,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
         await QuickStartAsync().ConfigureAwait(true);
     }
 
+    // While a profile is being read or written, nothing else may replace the package or the open path: a New
+    // during a slow save would end up under the path of the profile that was saved.
+    private bool CanReplacePackage => !IsFileBusy;
+
     private bool CanBuild => !IsBuilding && IsPackageValid;
 
     private bool CanCancelBuild => IsBuilding;
@@ -338,9 +356,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     private async Task WriteProfileAsync(string path)
     {
+        IsFileBusy = true;
+
         try
         {
-            _profileStore.Save(path, Package.ToPackage());
+            await _profileStore.SaveAsync(path, Package.ToPackage());
 
             CurrentFilePath = path;
             StatusMessage = $"Saved {Path.GetFileName(path)}.";
@@ -349,6 +369,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
         {
             _logger.LogError(exception, "Could not save the profile {Path}.", path);
             await ReportFileFailureAsync("Could not save the profile", path, exception).ConfigureAwait(true);
+        }
+        finally
+        {
+            IsFileBusy = false;
         }
     }
 

@@ -23,6 +23,8 @@ no version of it was ever pushed to a feed.
   `%LOCALAPPDATA%\Enigma.Msi\logs` (`~/.local/share/Enigma.Msi/logs` on Linux), and its size is limited.
 - **Build and Validate are available again at once.** Both stayed disabled until the notification with
   their outcome was closed.
+- **A slow disk no longer freezes the window.** Opening and saving a profile blocked it for as long as a
+  network share or a sleeping drive took to answer.
 - **Opening a damaged profile leaves the form alone.** A profile with a `null` section, such as
   `"install": null`, ended in the unexpected-error dialog with half of it loaded over the open package, and
   the next *Save* could write that mix to the open file. It is now refused with *Could not open the
