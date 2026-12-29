@@ -71,7 +71,7 @@ Single registry of all tracked work items. Details live in `docs/plan/<ID>.md`; 
 | CODE-REVIEW-9E6E | [Low] Share the file-access filter                          | DONE   | docs/plan/CODE-REVIEW-9E6E.md |
 | CODE-REVIEW-AF19 | [Low] Share repeated XAML styles                            | DONE   | docs/plan/CODE-REVIEW-AF19.md |
 | CODE-REVIEW-8612 | [Low] Theme the error dialog icon                           | DONE   | docs/plan/CODE-REVIEW-8612.md |
-| CODE-REVIEW-221E | [Low] Log fatal errors as Critical                          | TODO   | docs/plan/CODE-REVIEW-221E.md |
+| CODE-REVIEW-221E | [Low] Log fatal errors as Critical                          | DONE   | docs/plan/CODE-REVIEW-221E.md |
 | CODE-REVIEW-1468 | [Low] Log completed operations                              | TODO   | docs/plan/CODE-REVIEW-1468.md |
 | CODE-REVIEW-B614 | [Low] Worker defects exit with 2                            | TODO   | docs/plan/CODE-REVIEW-B614.md |
 | CODE-REVIEW-13D2 | [Low] ThrowIfNull guard clauses                             | TODO   | docs/plan/CODE-REVIEW-13D2.md |

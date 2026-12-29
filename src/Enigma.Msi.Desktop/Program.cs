@@ -10,23 +10,11 @@ internal sealed class Program
     public static void Main(string[] args)
     {
         // First: anything that fails from here on — the host, the platform, a task nobody awaits — reaches
-        // the safety net rather than ending the process unrecorded.
+        // the safety net rather than ending the process unrecorded. An exception that escapes this method
+        // does too, which is why nothing here catches it.
         UnhandledExceptionHooks.Install();
 
-        try
-        {
-            BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
-        }
-        catch (Exception exception)
-        {
-            // What escapes here is a failure to start or a crash the dispatcher hook could not catch. The
-            // safety net cannot show a dialog without a window, and a WinExe has no console: the log file
-            // is the only place left to say it.
-            UnhandledExceptionHooks.Detach();
-            NLog.LogManager.GetCurrentClassLogger().Fatal(exception, "The application ended on an unhandled exception");
-            NLog.LogManager.Flush();
-            throw;
-        }
+        BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
     }
 
     // Avalonia configuration, don't remove; also used by the visual designer.

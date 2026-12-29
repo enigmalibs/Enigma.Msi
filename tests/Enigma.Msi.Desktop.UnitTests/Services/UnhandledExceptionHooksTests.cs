@@ -18,8 +18,11 @@ public sealed class UnhandledExceptionHooksTests : IDisposable
 {
     private const string Name = "unhandled-exception-hooks";
 
-    public UnhandledExceptionHooksTests()
+    private readonly InMemoryLog _log;
+
+    public UnhandledExceptionHooksTests(InMemoryLog log)
     {
+        _log = log;
         UnhandledExceptionHooks.Attach(new RecordingReporter());
         UnhandledExceptionHooks.Detach();
     }
@@ -72,6 +75,34 @@ public sealed class UnhandledExceptionHooksTests : IDisposable
     }
 
     [Fact]
+    public void WhatIsNotKept_GoesToTheLogFileWithItsStack()
+    {
+        string marker = Guid.NewGuid().ToString("N");
+
+        for (int index = 0; index < 32; index++)
+        {
+            UnhandledExceptionHooks.Report(new InvalidOperationException($"{marker} kept"), UnhandledErrorSource.UnobservedTask);
+        }
+
+        UnhandledExceptionHooks.Report(Thrown($"{marker} one too many"), UnhandledErrorSource.UnobservedTask);
+
+        string line = Assert.Single(_log.LinesWith(marker));
+        Assert.StartsWith("Error|", line, StringComparison.Ordinal);
+        Assert.Contains("one too many", line, StringComparison.Ordinal);
+        Assert.Contains(nameof(Thrown), line, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void WhatEndsTheProcessBeforeTheReporter_GoesToTheLogFileAsFatal()
+    {
+        string marker = Guid.NewGuid().ToString("N");
+
+        UnhandledExceptionHooks.Report(Thrown(marker), UnhandledErrorSource.AppDomain);
+
+        Assert.StartsWith("Fatal|", Assert.Single(_log.LinesWith(marker)), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void AfterADetach_ReportsAreKeptForTheNextAttach()
     {
         RecordingReporter first = new();
@@ -93,5 +124,17 @@ public sealed class UnhandledExceptionHooksTests : IDisposable
         ArgumentNullException exception = Assert.Throws<ArgumentNullException>(() => UnhandledExceptionHooks.Attach(null!));
 
         Assert.Equal("reporter", exception.ParamName);
+    }
+
+    private static InvalidOperationException Thrown(string message)
+    {
+        try
+        {
+            throw new InvalidOperationException(message);
+        }
+        catch (InvalidOperationException exception)
+        {
+            return exception;
+        }
     }
 }

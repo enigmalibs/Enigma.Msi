@@ -1,6 +1,6 @@
 # CODE-REVIEW-221E — [Low] Log fatal errors as Critical
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW (single-phase, finding LOG-02, severity Low)
 **Branch:** `review/code-review-221e-critical-log-level` — cut from the run-branch tip.
 **Run:** review/2026-12-29-review-findings-fixes

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Threading.Tasks;
 using Avalonia.Threading;
+using NLog;
 
 namespace Enigma.Msi.Desktop.Services;
 
@@ -16,7 +17,8 @@ namespace Enigma.Msi.Desktop.Services;
 /// <see cref="TaskScheduler.UnobservedTaskException"/> and the UI dispatcher's
 /// <see cref="Dispatcher.UnhandledException"/> belong to the process, and the first two fire before the
 /// container exists. What comes before the reporter is attached is kept, a bounded number of times, and
-/// handed over once it is; until then it is written to <see cref="Trace"/>.
+/// handed over once it is. What nobody will be handed — an exception past that bound, or one that ends the
+/// process — goes straight to the log file.
 /// </para>
 /// <para>
 /// A dispatcher exception is marked handled, so a throwing command no longer ends the process. An
@@ -129,29 +131,40 @@ public static class UnhandledExceptionHooks
         }
 
         IUnhandledErrorReporter? reporter;
+        bool isKept = false;
 
         lock (Gate)
         {
             reporter = _reporter;
 
-            if (reporter is null)
+            if (reporter is null && Early.Count < EarlyLimit)
             {
-                if (Early.Count < EarlyLimit)
-                {
-                    Early.Enqueue((exception, source));
-                }
-
-                Trace.TraceError(
-                    "Unhandled exception before the safety net was ready ({0}): {1}: {2}",
-                    source,
-                    exception.GetType().FullName,
-                    exception.Message);
-
-                return;
+                Early.Enqueue((exception, source));
+                isKept = true;
             }
         }
 
-        reporter.Report(exception, source);
+        if (reporter is not null)
+        {
+            reporter.Report(exception, source);
+            return;
+        }
+
+        Trace.TraceError(
+            "Unhandled exception before the safety net was ready ({0}): {1}: {2}",
+            source,
+            exception.GetType().FullName,
+            exception.Message);
+
+        // The container's logger does not exist yet, or no longer: NLog's own is the only way to the file.
+        if (!isKept || source == UnhandledErrorSource.AppDomain)
+        {
+            LogManager.GetCurrentClassLogger().Log(
+                source == UnhandledErrorSource.AppDomain ? LogLevel.Fatal : LogLevel.Error,
+                exception,
+                "An unhandled exception came without a safety net to take it ({Source})",
+                source);
+        }
     }
 
     private static void OnDomainUnhandledException(object sender, UnhandledExceptionEventArgs e)
@@ -160,6 +173,9 @@ public static class UnhandledExceptionHooks
             ?? new InvalidOperationException($"An object of type {e.ExceptionObject?.GetType().FullName ?? "null"} was thrown.");
 
         Report(exception, UnhandledErrorSource.AppDomain);
+
+        // The process ends when this returns, and a WinExe has no console: the log file is all there is.
+        LogManager.Flush();
     }
 
     private static void OnUnobservedTaskException(object? sender, UnobservedTaskExceptionEventArgs e)
