@@ -136,7 +136,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanReplacePackage))]
     private async Task OpenAsync()
     {
-        if (await _pathPicker.PickProfileToOpenAsync().ConfigureAwait(true) is not { } path)
+        if (await _pathPicker.PickProfileToOpenAsync() is not { } path)
         {
             return;
         }
@@ -158,7 +158,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
                                               or JsonException)
         {
             _logger.LogError(exception, "Could not open the profile {Path}.", path);
-            await ReportFileFailureAsync("Could not open the profile", path, exception).ConfigureAwait(true);
+            await ReportFileFailureAsync("Could not open the profile", path, exception);
         }
         finally
         {
@@ -172,23 +172,23 @@ public sealed partial class MainWindowViewModel : ObservableObject
     {
         if (CurrentFilePath is not { } path)
         {
-            await SaveAsAsync().ConfigureAwait(true);
+            await SaveAsAsync();
             return;
         }
 
-        await WriteProfileAsync(path).ConfigureAwait(true);
+        await WriteProfileAsync(path);
     }
 
     /// <summary>Saves to a profile path the user chooses.</summary>
     [RelayCommand(CanExecute = nameof(CanReplacePackage))]
     private async Task SaveAsAsync()
     {
-        if (await _pathPicker.PickProfileToSaveAsync(SuggestedFileName()).ConfigureAwait(true) is not { } path)
+        if (await _pathPicker.PickProfileToSaveAsync(SuggestedFileName()) is not { } path)
         {
             return;
         }
 
-        await WriteProfileAsync(path).ConfigureAwait(true);
+        await WriteProfileAsync(path);
     }
 
     /// <summary>Reports every problem with the package, without touching the worker.</summary>
@@ -232,9 +232,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
         try
         {
-            outcome = await _buildCoordinator
-                .BuildAsync(Package.ToPackage(), CancelBuildCommand, _buildCancellation.Token)
-                .ConfigureAwait(true);
+            outcome = await _buildCoordinator.BuildAsync(Package.ToPackage(), CancelBuildCommand, _buildCancellation.Token);
         }
         catch
         {
@@ -277,14 +275,14 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanReplacePackage))]
     private async Task QuickStartAsync()
     {
-        if (await _dialogs.ShowQuickStartAsync().ConfigureAwait(true) is not { } settings)
+        if (await _dialogs.ShowQuickStartAsync() is not { } settings)
         {
             return;
         }
 
         // Deliberately after the dialog, not before: a quick start the user opens and then cancels must
         // never have cost them a "replace the package?" prompt.
-        if (Package.HasData && !await _dialogs.ConfirmReplacingThePackageAsync().ConfigureAwait(true))
+        if (Package.HasData && !await _dialogs.ConfirmReplacingThePackageAsync())
         {
             return;
         }
@@ -315,7 +313,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         _startupQuickStartOffered = true;
 
         // The same path as the toolbar command, which on an empty form never asks for confirmation.
-        await QuickStartAsync().ConfigureAwait(true);
+        await QuickStartAsync();
     }
 
     // While a profile is being read or written, nothing else may replace the package or the open path: a New
@@ -370,7 +368,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             _logger.LogError(exception, "Could not save the profile {Path}.", path);
-            await ReportFileFailureAsync("Could not save the profile", path, exception).ConfigureAwait(true);
+            await ReportFileFailureAsync("Could not save the profile", path, exception);
         }
         finally
         {

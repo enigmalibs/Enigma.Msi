@@ -241,8 +241,7 @@ public sealed partial class QuickStartViewModel : ObservableObject
     [RelayCommand]
     private async Task BrowseReleasePathAsync()
     {
-        if (await _pathPicker.PickFolderAsync("Select the folder to package", ReleasePath)
-                .ConfigureAwait(true) is { } path)
+        if (await _pathPicker.PickFolderAsync("Select the folder to package", ReleasePath) is { } path)
         {
             ReleasePath = path;
         }
@@ -253,8 +252,7 @@ public sealed partial class QuickStartViewModel : ObservableObject
     [RelayCommand]
     private async Task BrowseOutputPathAsync()
     {
-        if (await _pathPicker.PickFolderAsync("Select the folder the .msi is written to", OutputPath)
-                .ConfigureAwait(true) is { } path)
+        if (await _pathPicker.PickFolderAsync("Select the folder the .msi is written to", OutputPath) is { } path)
         {
             OutputPath = path;
         }
@@ -263,7 +261,7 @@ public sealed partial class QuickStartViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(HasReleasePath))]
     private async Task BrowseIconAsync()
     {
-        if (await _pathPicker.PickIconAsync(ReleasePath).ConfigureAwait(true) is { } path)
+        if (await _pathPicker.PickIconAsync(ReleasePath) is { } path)
         {
             IconPath = path;
         }
@@ -272,7 +270,7 @@ public sealed partial class QuickStartViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(HasReleasePath))]
     private async Task BrowseExecutableAsync()
     {
-        if (await _pathPicker.PickExecutableAsync(ReleasePath).ConfigureAwait(true) is { } path)
+        if (await _pathPicker.PickExecutableAsync(ReleasePath) is { } path)
         {
             ExecutablePath = path;
         }

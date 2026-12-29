@@ -58,7 +58,7 @@ public sealed class UnhandledErrorDialogService : IUnhandledErrorDialogService
 
         while (IsBusy)
         {
-            await WhenStateChangesAsync().ConfigureAwait(true);
+            await WhenStateChangesAsync();
 
             // Background priority: whatever awaited the dialog that just closed runs first, and may ask
             // its next question at once — which this one then waits behind too.
@@ -96,8 +96,7 @@ public sealed class UnhandledErrorDialogService : IUnhandledErrorDialogService
                     dialog.DialogMaxWidth = DefaultMaxWidth;
                     dialog.DialogMinHeight = 0d;
                     dialog.DialogMaxHeight = double.PositiveInfinity;
-                })
-                .ConfigureAwait(true);
+                });
         }
         finally
         {

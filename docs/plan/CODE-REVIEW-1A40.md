@@ -1,6 +1,6 @@
 # CODE-REVIEW-1A40 — [Low] Drop ConfigureAwait(true)
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW (single-phase, finding ASYNC-02, severity Low)
 **Branch:** `review/code-review-1a40-drop-configureawait` — cut from the run-branch tip.
 **Run:** review/2026-12-29-review-findings-fixes

@@ -20,7 +20,7 @@ public partial class UnhandledErrorCard : UserControl
     {
         if (DataContext is UnhandledErrorViewModel viewModel && TopLevel.GetTopLevel(this)?.Clipboard is { } clipboard)
         {
-            await clipboard.SetTextAsync(viewModel.Details).ConfigureAwait(true);
+            await clipboard.SetTextAsync(viewModel.Details);
         }
     }
 }

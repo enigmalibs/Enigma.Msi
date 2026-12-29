@@ -385,8 +385,7 @@ public sealed partial class PackageEditorViewModel : ObservableObject
     [RelayCommand]
     private async Task BrowseReleasePathAsync()
     {
-        if (await _pathPicker.PickFolderAsync("Select the folder to package", ReleasePath)
-                .ConfigureAwait(true) is { } path)
+        if (await _pathPicker.PickFolderAsync("Select the folder to package", ReleasePath) is { } path)
         {
             ReleasePath = path;
         }
@@ -395,8 +394,7 @@ public sealed partial class PackageEditorViewModel : ObservableObject
     [RelayCommand]
     private async Task BrowseOutputPathAsync()
     {
-        if (await _pathPicker.PickFolderAsync("Select where to write the MSI", OutputPath)
-                .ConfigureAwait(true) is { } path)
+        if (await _pathPicker.PickFolderAsync("Select where to write the MSI", OutputPath) is { } path)
         {
             OutputPath = path;
         }
@@ -405,7 +403,7 @@ public sealed partial class PackageEditorViewModel : ObservableObject
     [RelayCommand]
     private async Task BrowseProductIconAsync()
     {
-        if (await _pathPicker.PickIconAsync(ReleasePath).ConfigureAwait(true) is { } path)
+        if (await _pathPicker.PickIconAsync(ReleasePath) is { } path)
         {
             ProductIcon = path;
         }

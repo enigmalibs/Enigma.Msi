@@ -101,7 +101,7 @@ public sealed class UnhandledErrorReporter : IUnhandledErrorReporter
             {
                 try
                 {
-                    await _dialog.ShowAsync(batch).ConfigureAwait(true);
+                    await _dialog.ShowAsync(batch);
                 }
                 catch (Exception exception)
                 {
