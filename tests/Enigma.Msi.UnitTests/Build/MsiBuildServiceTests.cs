@@ -210,6 +210,16 @@ public sealed class MsiBuildServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Build_WithAnInjectedValidator_LetsItDecide()
+    {
+        MsiBuildResult result = await BuildAsync(
+            CreatePackage("succeed"),
+            service: new MsiBuildService(validator: new RefusingValidator()));
+
+        Assert.Equal("appName: Not today.", Assert.Single(result.Errors));
+    }
+
+    [Fact]
     public async Task Build_WithANullPackage_Throws()
         => await Assert.ThrowsAsync<ArgumentNullException>(
             () => CreateService().BuildAsync(null!, null, TestContext.Current.CancellationToken));

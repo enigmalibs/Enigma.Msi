@@ -42,7 +42,7 @@ public sealed class MsiBuildService : IMsiBuildService
     private static readonly TimeSpan WixProbeTimeout = TimeSpan.FromSeconds(30);
 
     private readonly MsiBuildServiceOptions _options;
-    private readonly IMsiPackageValidator _validator = new MsiPackageValidator();
+    private readonly IMsiPackageValidator _validator;
 
     /// <summary>Creates the service.</summary>
     /// <param name="options">
@@ -50,8 +50,15 @@ public sealed class MsiBuildService : IMsiBuildService
     /// worker is discovered beside the host application and the WiX CLI is resolved through
     /// <c>PATH</c>.
     /// </param>
-    public MsiBuildService(MsiBuildServiceOptions? options = null)
-        => _options = options ?? new MsiBuildServiceOptions();
+    /// <param name="validator">
+    /// Decides whether a package is built at all. When <see langword="null"/>, a
+    /// <see cref="MsiPackageValidator"/>. The worker applies its own rules whatever this one answers.
+    /// </param>
+    public MsiBuildService(MsiBuildServiceOptions? options = null, IMsiPackageValidator? validator = null)
+    {
+        _options = options ?? new MsiBuildServiceOptions();
+        _validator = validator ?? new MsiPackageValidator();
+    }
 
     /// <summary>
     /// Where the worker is discovered when <see cref="MsiBuildServiceOptions.WorkerPath"/> is not set:
@@ -136,7 +143,7 @@ public sealed class MsiBuildService : IMsiBuildService
                 Directory.CreateDirectory(workingDirectory);
                 File.WriteAllText(requestPath, request);
             }
-            catch (Exception ex) when (IsFileAccessFailure(ex))
+            catch (Exception ex) when (FileAccessFailure.Matches(ex))
             {
                 return MsiBuildResult.Failed(
                     $"The build's temporary folder '{workingDirectory}' could not be written: {ex.Message}");
@@ -285,7 +292,7 @@ public sealed class MsiBuildService : IMsiBuildService
         {
             json = File.ReadAllText(resultPath);
         }
-        catch (Exception ex) when (IsFileAccessFailure(ex))
+        catch (Exception ex) when (FileAccessFailure.Matches(ex))
         {
             return MsiBuildResult.Failed($"The worker's result file could not be read: {ex.Message}");
         }
@@ -407,15 +414,8 @@ public sealed class MsiBuildService : IMsiBuildService
         {
             Directory.Delete(path, recursive: true);
         }
-        catch (Exception ex) when (IsFileAccessFailure(ex))
+        catch (Exception ex) when (FileAccessFailure.Matches(ex))
         {
         }
     }
-
-    /// <summary>
-    /// Whether <paramref name="exception"/> is one of the ways a file path can fail to be read, written
-    /// or removed — as opposed to a defect, which must reach the caller.
-    /// </summary>
-    private static bool IsFileAccessFailure(Exception exception)
-        => exception is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException;
 }

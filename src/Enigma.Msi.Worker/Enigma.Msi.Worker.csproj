@@ -32,6 +32,8 @@
     <!-- The same MsiPackage model assembly modern consumers use, via its netstandard2.0 target —
          this is what keeps the model single-sourced instead of mirrored into worker-side DTOs. -->
     <ProjectReference Include="../Enigma.Msi/Enigma.Msi.csproj" />
+    <!-- Internal to the library, and no part of its public surface: the source is shared instead. -->
+    <Compile Include="../Enigma.Msi/Build/FileAccessFailure.cs" Link="FileAccessFailure.cs" />
   </ItemGroup>
   <!--
     WixSharp packages the managed UI's custom action from a ".wixsharp" folder beside its client assembly

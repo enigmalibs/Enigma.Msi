@@ -51,8 +51,9 @@ Task<MsiBuildResult> BuildAsync(
 
 `MsiBuildService` can be constructed with `new MsiBuildService()` for the common case, or
 `new MsiBuildService(options)` when your layout differs from the standard one — a `worker` folder beside
-the application. The library
-ships **no** `AddEnigmaMsi()` extension — registration is the consumer's choice:
+the application. It validates with its own `MsiPackageValidator` unless you pass another
+`IMsiPackageValidator`; the worker applies the built-in rules either way. The library ships **no**
+`AddEnigmaMsi()` extension — registration is the consumer's choice:
 
 ```csharp
 using Enigma.Msi.Build;
@@ -60,7 +61,8 @@ using Enigma.Msi.Validation;
 using Microsoft.Extensions.DependencyInjection;
 
 services.AddSingleton<IMsiPackageValidator, MsiPackageValidator>();
-services.AddSingleton<IMsiBuildService>(_ => new MsiBuildService());
+services.AddSingleton<IMsiBuildService>(
+    provider => new MsiBuildService(validator: provider.GetRequiredService<IMsiPackageValidator>()));
 ```
 
 ## `MsiBuildResult`

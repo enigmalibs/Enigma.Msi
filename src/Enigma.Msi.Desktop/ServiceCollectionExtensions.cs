@@ -47,7 +47,8 @@ public static class ServiceCollectionExtensions
         public void AddMsiServices()
         {
             _ = services.AddSingleton<IMsiPackageValidator, MsiPackageValidator>();
-            _ = services.AddSingleton<IMsiBuildService>(_ => new MsiBuildService());
+            _ = services.AddSingleton<IMsiBuildService>(
+                provider => new MsiBuildService(validator: provider.GetRequiredService<IMsiPackageValidator>()));
             _ = services.AddSingleton<IPathPickerService, PathPickerService>();
             _ = services.AddSingleton<IUiDispatcher, UiDispatcher>();
             _ = services.AddSingleton<IBuildProgressService, BuildProgressService>();

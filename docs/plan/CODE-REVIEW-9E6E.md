@@ -1,6 +1,6 @@
 # CODE-REVIEW-9E6E — [Low] Share the file-access filter
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW (single-phase, finding SOLID-03, severity Low)
 **Branch:** `review/code-review-9e6e-share-file-filter` — cut from the run-branch tip.
 **Run:** review/2026-12-29-review-findings-fixes
