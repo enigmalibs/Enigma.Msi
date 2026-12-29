@@ -9,7 +9,15 @@ namespace Enigma.Msi.Desktop.Services;
 /// </summary>
 public sealed class UnhandledErrorBatch
 {
+    /// <summary>How many errors a batch keeps; the ones after them are only counted.</summary>
+    /// <remarks>
+    /// A failure that repeats while the dialog is open would otherwise hold every exception and its stack
+    /// until someone closes it. The first ones are kept, because the first error is usually the cause.
+    /// </remarks>
+    public const int KeptErrors = 20;
+
     private readonly List<Exception> _errors = [];
+    private int _count = 1;
 
     /// <summary>Creates a batch opened by <paramref name="first"/>.</summary>
     /// <param name="first">The error that opens it.</param>
@@ -25,23 +33,24 @@ public sealed class UnhandledErrorBatch
     /// <summary>The error that opened the batch.</summary>
     public Exception First => _errors[0];
 
-    /// <summary>Every error of the batch, the first one first.</summary>
+    /// <summary>The errors of the batch, the first one first, and no more than <see cref="KeptErrors"/>.</summary>
     public IReadOnlyList<Exception> Errors => _errors;
 
     /// <summary>What the dialog says went wrong: the first error's message.</summary>
     public string Message => UnhandledErrorPolicy.Summarise(First);
 
-    /// <summary>How many errors came after the first.</summary>
-    public int More => _errors.Count - 1;
+    /// <summary>How many errors came after the first, those that were only counted included.</summary>
+    public int More => _count - 1;
 
     /// <summary>
-    /// The details of every error, for a bug report: type, message, inner exceptions and stack trace.
+    /// The details of every error kept, for a bug report: type, message, inner exceptions and stack trace;
+    /// then how many were left out.
     /// </summary>
     public string Details
     {
         get
         {
-            if (_errors.Count == 1)
+            if (_count == 1)
             {
                 return UnhandledErrorPolicy.BuildDetails(First);
             }
@@ -55,8 +64,14 @@ public sealed class UnhandledErrorBatch
                     _ = details.AppendLine().AppendLine();
                 }
 
-                _ = details.Append("Error ").Append(index + 1).Append(" of ").Append(_errors.Count).AppendLine();
+                _ = details.Append("Error ").Append(index + 1).Append(" of ").Append(_count).AppendLine();
                 _ = details.Append(UnhandledErrorPolicy.BuildDetails(_errors[index]));
+            }
+
+            if (_count > _errors.Count)
+            {
+                _ = details.AppendLine().AppendLine()
+                    .Append(_count - _errors.Count).Append(" more error(s) are not shown here; the log file has every one.");
             }
 
             return details.ToString();
@@ -67,7 +82,13 @@ public sealed class UnhandledErrorBatch
     /// <param name="error">The error.</param>
     internal void Add(Exception error)
     {
-        _errors.Add(error);
+        _count++;
+
+        if (_errors.Count < KeptErrors)
+        {
+            _errors.Add(error);
+        }
+
         Changed?.Invoke(this, EventArgs.Empty);
     }
 }

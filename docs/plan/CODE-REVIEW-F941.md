@@ -1,6 +1,6 @@
 # CODE-REVIEW-F941 — [Medium] Bound the safety net's memory
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW (single-phase, finding PERF-03, severity Medium)
 **Branch:** `review/code-review-f941-bound-safety-net` — cut from the run-branch tip.
 **Run:** review/2026-12-29-review-findings-fixes
