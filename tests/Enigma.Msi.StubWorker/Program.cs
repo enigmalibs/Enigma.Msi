@@ -23,7 +23,8 @@ namespace Enigma.Msi.StubWorker;
 /// test shares — so behaviour is selected per test with no environment variables and no global state.
 /// </para>
 /// <para>
-/// The stub also answers <c>--version</c>, so it can stand in for the WiX CLI in pre-flight tests, and
+/// The stub also answers <c>--version</c>, so it can stand in for the WiX CLI in pre-flight tests (its
+/// directive file then sits beside the executable), and
 /// <c>--sleep &lt;seconds&gt;</c>, which is how it gives itself a grandchild process for the
 /// cancellation-kills-the-tree test.
 /// </para>
@@ -43,8 +44,7 @@ internal static class Program
     {
         if (args.Length == 1 && args[0] == "--version")
         {
-            Console.Out.WriteLine("9.9.9-stub");
-            return 0;
+            return ReportVersion();
         }
 
         if (args.Length == 2 && args[0] == "--sleep")
@@ -60,6 +60,22 @@ internal static class Program
         }
 
         return Run(requestPath: args[1], resultPath: args[3]);
+    }
+
+    // The WiX CLI's side of the stub. The only argument is --version, so the directive sits beside the
+    // executable: a test that wants a misbehaving tool runs a copy of the stub.
+    private static int ReportVersion()
+    {
+        string directivePath = Path.Combine(AppContext.BaseDirectory, DirectiveFileName);
+
+        if (File.Exists(directivePath) && File.ReadAllText(directivePath).Trim() == "fail")
+        {
+            Console.Error.WriteLine("stub: refusing to report a version");
+            return 1;
+        }
+
+        Console.Out.WriteLine("9.9.9-stub");
+        return 0;
     }
 
     private static int Run(string requestPath, string resultPath)

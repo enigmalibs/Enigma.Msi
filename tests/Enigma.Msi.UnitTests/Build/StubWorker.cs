@@ -22,17 +22,40 @@ namespace Enigma.Msi.UnitTests.Build;
 /// </remarks>
 internal static class StubWorker
 {
+    // The build names an executable per platform: only Windows gives it an extension.
+    private static readonly string ExecutableName =
+        OperatingSystem.IsWindows() ? "Enigma.Msi.StubWorker.exe" : "Enigma.Msi.StubWorker";
+
+    private static readonly string StubDirectory = Path.Combine(AppContext.BaseDirectory, "stub-worker");
+
     /// <summary>Full path of the stub worker executable.</summary>
-    public static string ExecutablePath { get; } = Path.Combine(
-        AppContext.BaseDirectory,
-        "stub-worker",
-        "Enigma.Msi.StubWorker.exe");
+    public static string ExecutablePath { get; } = Path.Combine(StubDirectory, ExecutableName);
 
     /// <summary>A path where no executable lives, for the worker-not-found paths.</summary>
     public static string MissingExecutablePath { get; } = Path.Combine(
         Path.GetTempPath(),
         "enigma-msi-no-such-worker-" + Guid.NewGuid().ToString("N"),
         "Enigma.Msi.Worker.exe");
+
+    /// <summary>
+    /// Copies the stub into <paramref name="directory"/> with a directive of its own, to stand in for a
+    /// WiX CLI that misbehaves: <c>--version</c> carries no path the stub could read a directive from, so
+    /// it looks beside its own executable.
+    /// </summary>
+    /// <returns>The copy's executable.</returns>
+    public static string CreateWixTool(string directory, string directive)
+    {
+        Directory.CreateDirectory(directory);
+
+        foreach (string file in Directory.GetFiles(StubDirectory))
+        {
+            File.Copy(file, Path.Combine(directory, Path.GetFileName(file)));
+        }
+
+        File.WriteAllText(Path.Combine(directory, "stub.directive"), directive);
+
+        return Path.Combine(directory, ExecutableName);
+    }
 
     /// <summary>
     /// Reads the value the stub announced for <paramref name="prefix"/> (e.g. <c>stub: pid=</c>).
@@ -50,7 +73,7 @@ internal static class StubWorker
 
     /// <summary>
     /// Waits for a process to disappear. Killing is asynchronous — <see cref="Process.Kill(bool)"/>
-    /// returns before Windows has finished tearing the tree down — so the assertion polls rather than
+    /// returns before the system has finished tearing the tree down — so the assertion polls rather than
     /// sampling once and flaking.
     /// </summary>
     public static async Task AssertExitedAsync(int processId)

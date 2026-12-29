@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using Enigma.Msi.Build;
@@ -14,10 +15,20 @@ namespace Enigma.Msi.UnitTests.Build;
 /// The stub worker doubles as the WiX CLI here: it answers <c>--version</c>, which is exactly what the
 /// probe asks of the real tool.
 /// </remarks>
-public sealed class MsiPrerequisiteTests
+public sealed class MsiPrerequisiteTests : IDisposable
 {
-    /// <summary>An executable that exists but answers <c>--version</c> with a non-zero exit code.</summary>
-    private const string FailingTool = "where.exe";
+    private readonly string _toolDirectory = Path.Combine(
+        Path.GetTempPath(),
+        "enigma-msi-wix-" + Guid.NewGuid().ToString("N"));
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        if (Directory.Exists(_toolDirectory))
+        {
+            Directory.Delete(_toolDirectory, recursive: true);
+        }
+    }
 
     [Fact]
     public async Task Prerequisites_WhenBothAreInPlace_AreSatisfied()
@@ -77,7 +88,10 @@ public sealed class MsiPrerequisiteTests
     [Fact]
     public async Task Prerequisites_WhenTheWixCliFailsToReportAVersion_TreatItAsUnavailable()
     {
-        MsiPrerequisites prerequisites = await CheckAsync(StubWorker.ExecutablePath, FailingTool);
+        // Runs, and answers --version with a non-zero exit code.
+        string failingTool = StubWorker.CreateWixTool(_toolDirectory, "fail");
+
+        MsiPrerequisites prerequisites = await CheckAsync(StubWorker.ExecutablePath, failingTool);
 
         Assert.False(prerequisites.WixToolAvailable);
         Assert.Contains(

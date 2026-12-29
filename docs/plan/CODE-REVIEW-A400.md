@@ -1,6 +1,6 @@
 # CODE-REVIEW-A400 — [Medium] Library suite runs off Windows
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW (single-phase, finding TEST-01, severity Medium)
 **Branch:** `review/code-review-a400-library-suite-linux` — cut from the run-branch tip.
 **Run:** review/2026-12-29-review-findings-fixes

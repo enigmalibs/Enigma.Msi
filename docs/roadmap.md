@@ -61,7 +61,7 @@ Single registry of all tracked work items. Details live in `docs/plan/<ID>.md`; 
 | CODE-REVIEW-FDE1 | [Medium] Split MainWindowViewModel                          | TODO   | docs/plan/CODE-REVIEW-FDE1.md |
 | CODE-REVIEW-5405 | [Medium] One MSI file-name rule                             | TODO   | docs/plan/CODE-REVIEW-5405.md |
 | CODE-REVIEW-EF02 | [Medium] Build I/O failures are results                     | TODO   | docs/plan/CODE-REVIEW-EF02.md |
-| CODE-REVIEW-A400 | [Medium] Library suite runs off Windows                     | TODO   | docs/plan/CODE-REVIEW-A400.md |
+| CODE-REVIEW-A400 | [Medium] Library suite runs off Windows                     | DONE   | docs/plan/CODE-REVIEW-A400.md |
 | CODE-REVIEW-20AF | [Medium] Test failure paths and dialogs                     | TODO   | docs/plan/CODE-REVIEW-20AF.md |
 | CODE-REVIEW-9875 | [Medium] Coverage package for MTP v2                        | TODO   | docs/plan/CODE-REVIEW-9875.md |
 | CODE-REVIEW-EC9A | [Medium] Host built in App, no static                       | TODO   | docs/plan/CODE-REVIEW-EC9A.md |

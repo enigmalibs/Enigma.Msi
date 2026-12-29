@@ -264,7 +264,18 @@ public sealed class MsiBuildServiceTests : IDisposable
         var cancellation = new CancellationTokenSource();
         Task<MsiBuildResult> build = CreateService().BuildAsync(CreatePackage(directive), log, cancellation.Token);
 
-        await hanging.Task.WaitAsync(TimeSpan.FromSeconds(60), TestContext.Current.CancellationToken);
+        // Raced against the build itself: one that returns early will never announce anything, and its
+        // result says why.
+        Task first = await Task
+            .WhenAny(hanging.Task, build)
+            .WaitAsync(TimeSpan.FromSeconds(60), TestContext.Current.CancellationToken);
+
+        if (first == build)
+        {
+            MsiBuildResult result = await build;
+            Assert.Fail($"The build returned instead of hanging: {string.Join(" ", result.Errors)}");
+        }
+
         _spawned.Add(StubWorker.ProcessIdOf(log.Lines, "stub: pid="));
 
         return (build, log, cancellation);
