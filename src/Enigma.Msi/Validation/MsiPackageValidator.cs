@@ -175,14 +175,14 @@ public sealed class MsiPackageValidator : IMsiPackageValidator
             return;
         }
 
-        if (filename.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
+        if (MsiFileNameRules.HasInvalidCharacter(filename))
         {
             errors.Add(new(
                 memberPath,
                 "Must be a plain file name: no directory separators, and no characters that are invalid in a file name."));
         }
 
-        if (filename.EndsWith(".msi", StringComparison.OrdinalIgnoreCase))
+        if (MsiFileNameRules.HasMsiExtension(filename))
         {
             errors.Add(new(memberPath, "Must not include the .msi extension — the build appends it."));
         }

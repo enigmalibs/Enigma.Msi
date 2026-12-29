@@ -147,9 +147,8 @@ public sealed class QuickStartViewModelTests
     {
         QuickStartViewModel viewModel = CreateViewModel();
 
-        // '/' is an invalid file-name character on every platform this suite runs on, so the expectation
-        // does not depend on the host.
-        viewModel.AppName = "Contoso/Widget";
+        // What Windows refuses, on whatever platform this runs: the MSI is a Windows file.
+        viewModel.AppName = @"Con:toso/Wid\get?";
         viewModel.Version = "2.1.0";
 
         Assert.Equal("ContosoWidget.2.1.0", viewModel.MsiFilename);
@@ -207,12 +206,15 @@ public sealed class QuickStartViewModelTests
         Assert.Contains(nameof(QuickStartViewModel.CanApply), changed);
     }
 
-    [Fact]
-    public void MsiFilenameError_RejectsAnInvalidCharacter()
+    [Theory]
+    [InlineData("drops/Widget")]
+    [InlineData(@"drops\Widget")]
+    [InlineData("a:b")]
+    public void MsiFilenameError_RejectsAnInvalidCharacter(string filename)
     {
         QuickStartViewModel viewModel = CreateCompleteViewModel();
 
-        viewModel.MsiFilename = "drops/Widget";
+        viewModel.MsiFilename = filename;
 
         Assert.Equal(QuickStartViewModel.MsiFilenameInvalidCharactersMessage, viewModel.MsiFilenameError);
         Assert.True(viewModel.HasMsiFilenameError);

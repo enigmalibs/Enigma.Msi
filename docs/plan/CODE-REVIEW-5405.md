@@ -1,6 +1,6 @@
 # CODE-REVIEW-5405 — [Medium] One MSI file-name rule
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW (single-phase, finding SOLID-02, severity Medium)
 **Branch:** `review/code-review-5405-msi-filename-rule` — cut from the run-branch tip.
 **Run:** review/2026-12-29-review-findings-fixes

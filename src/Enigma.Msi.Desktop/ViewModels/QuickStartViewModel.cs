@@ -1,10 +1,10 @@
 using System;
-using System.IO;
 using System.Text;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Enigma.Msi.Desktop.Services;
+using Enigma.Msi.Validation;
 
 namespace Enigma.Msi.Desktop.ViewModels;
 
@@ -48,8 +48,6 @@ public sealed partial class QuickStartViewModel : ObservableObject
     private const char WindowsSeparator = '\\';
 
     private const char MsiFilenameSeparator = '.';
-
-    private const string MsiExtension = ".msi";
 
     private readonly IPathPickerService _pathPicker;
 
@@ -159,8 +157,8 @@ public sealed partial class QuickStartViewModel : ObservableObject
 
     /// <summary>
     /// The problem with the MSI file name, or <see langword="null"/> while there is none. These are the
-    /// validator's own two rules on <c>output.msiFilename</c> — both are string rules, so the dialog can
-    /// apply them without touching the disk. Blank is not reported, for the same reason as
+    /// validator's own two rules on <c>output.msiFilename</c>, <see cref="MsiFileNameRules"/> — both are
+    /// string rules, so the dialog can apply them without touching the disk. Blank is not reported, for the same reason as
     /// <see cref="ExecutableError"/>.
     /// </summary>
     public string? MsiFilenameError
@@ -174,12 +172,12 @@ public sealed partial class QuickStartViewModel : ObservableObject
                 return null;
             }
 
-            if (filename.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
+            if (MsiFileNameRules.HasInvalidCharacter(filename))
             {
                 return MsiFilenameInvalidCharactersMessage;
             }
 
-            return filename.EndsWith(MsiExtension, StringComparison.OrdinalIgnoreCase)
+            return MsiFileNameRules.HasMsiExtension(filename)
                 ? MsiFilenameExtensionMessage
                 : null;
         }
@@ -304,8 +302,8 @@ public sealed partial class QuickStartViewModel : ObservableObject
         string suffix = ToFilenameSegment(version);
         string filename = suffix.Length == 0 ? name : name + MsiFilenameSeparator + suffix;
 
-        return filename.EndsWith(MsiExtension, StringComparison.OrdinalIgnoreCase)
-            ? filename[..^MsiExtension.Length]
+        return MsiFileNameRules.HasMsiExtension(filename)
+            ? filename[..^MsiFileNameRules.Extension.Length]
             : filename;
     }
 
@@ -314,7 +312,6 @@ public sealed partial class QuickStartViewModel : ObservableObject
     // leading and trailing whitespace simply goes.
     private static string ToFilenameSegment(string text)
     {
-        char[] invalid = Path.GetInvalidFileNameChars();
         var builder = new StringBuilder(text.Length);
         bool separatorPending = false;
 
@@ -324,7 +321,7 @@ public sealed partial class QuickStartViewModel : ObservableObject
             {
                 separatorPending = builder.Length > 0;
             }
-            else if (Array.IndexOf(invalid, character) < 0)
+            else if (!MsiFileNameRules.IsInvalidCharacter(character))
             {
                 if (separatorPending)
                 {

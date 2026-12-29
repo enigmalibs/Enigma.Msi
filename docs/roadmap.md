@@ -59,7 +59,7 @@ Single registry of all tracked work items. Details live in `docs/plan/<ID>.md`; 
 | CODE-REVIEW-0371 | [High] Open rejects a null section                          | DONE   | docs/plan/CODE-REVIEW-0371.md |
 | CODE-REVIEW-5C00 | [High] Commands do not await the InfoBar                    | DONE   | docs/plan/CODE-REVIEW-5C00.md |
 | CODE-REVIEW-FDE1 | [Medium] Split MainWindowViewModel                          | DONE   | docs/plan/CODE-REVIEW-FDE1.md |
-| CODE-REVIEW-5405 | [Medium] One MSI file-name rule                             | TODO   | docs/plan/CODE-REVIEW-5405.md |
+| CODE-REVIEW-5405 | [Medium] One MSI file-name rule                             | DONE   | docs/plan/CODE-REVIEW-5405.md |
 | CODE-REVIEW-EF02 | [Medium] Build I/O failures are results                     | TODO   | docs/plan/CODE-REVIEW-EF02.md |
 | CODE-REVIEW-A400 | [Medium] Library suite runs off Windows                     | DONE   | docs/plan/CODE-REVIEW-A400.md |
 | CODE-REVIEW-20AF | [Medium] Test failure paths and dialogs                     | TODO   | docs/plan/CODE-REVIEW-20AF.md |
