@@ -84,3 +84,4 @@ Single registry of all tracked work items. Details live in `docs/plan/<ID>.md`; 
 | CODE-REVIEW-D477 | [Low] Refresh stale packaging text                          | DONE   | docs/plan/CODE-REVIEW-D477.md |
 | CODE-REVIEW-3185 | [Low] Cache the package validity                            | DONE   | docs/plan/CODE-REVIEW-3185.md |
 | BUG-FF66         | System.Text.Json security patch                             | DONE   | docs/plan/BUG-FF66.md         |
+| FEATURE-CEED     | Desktop app 1.10.0 release                                  | TODO   | docs/plan/FEATURE-CEED.md     |
