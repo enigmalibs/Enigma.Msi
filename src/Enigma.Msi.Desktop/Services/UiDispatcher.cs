@@ -11,10 +11,7 @@ public sealed class UiDispatcher : IUiDispatcher
     /// <inheritdoc />
     public void Post(Action action)
     {
-        if (action is null)
-        {
-            throw new ArgumentNullException(nameof(action));
-        }
+        ArgumentNullException.ThrowIfNull(action);
 
         if (Dispatcher.UIThread.CheckAccess())
         {

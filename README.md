@@ -12,9 +12,10 @@ The MSI authoring itself is done by [WixSharp](https://github.com/oleg-shilo/wix
 .NET Framework-only — so it runs inside a `net472` worker process, discovered on disk at run time, and
 never appears on the library's public API.
 
-> **What's new in 1.9.0** — the icon fills its frame: the same taped cube, drawn larger and sharper at
-> small sizes, in the taskbar, on the shortcuts, in About and in the Linux launcher. The installer,
-> `artifacts\Enigma.Msi.1.9.0.msi`, upgrades an installed 1.8.0 in place. Every saved profile opens as
+> **What's new in 1.10.0** — fixes from a full code review. The installed app now writes its log, to
+> `%LOCALAPPDATA%\Enigma.Msi\logs`. Profiles that cannot be opened and builds that cannot start are explained
+> in plain words, and slow disks and long build logs no longer hold the window up. The installer,
+> `artifacts\Enigma.Msi.1.10.0.msi`, upgrades an installed 1.9.0 in place. Every saved profile opens as
 > before. See [RELEASENOTES.md](RELEASENOTES.md).
 
 ## The desktop app

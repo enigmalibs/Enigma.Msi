@@ -35,8 +35,8 @@ public static class ServiceCollectionExtensions
         }
 
         /// <summary>
-        /// Registers the MSI library's services, this app's six thin seams over the UI framework, and the
-        /// unhandled-error safety net.
+        /// Registers the MSI library's services, this app's thin seams over the UI framework, the main
+        /// window's collaborators, and the unhandled-error safety net.
         /// </summary>
         /// <remarks>
         /// The library ships no <c>AddEnigmaMsi()</c> extension of its own — registration is the
@@ -47,12 +47,16 @@ public static class ServiceCollectionExtensions
         public void AddMsiServices()
         {
             _ = services.AddSingleton<IMsiPackageValidator, MsiPackageValidator>();
-            _ = services.AddSingleton<IMsiBuildService>(_ => new MsiBuildService());
+            _ = services.AddSingleton<IMsiBuildService>(
+                provider => new MsiBuildService(validator: provider.GetRequiredService<IMsiPackageValidator>()));
             _ = services.AddSingleton<IPathPickerService, PathPickerService>();
             _ = services.AddSingleton<IUiDispatcher, UiDispatcher>();
             _ = services.AddSingleton<IBuildProgressService, BuildProgressService>();
             _ = services.AddSingleton<IAboutDialogService, AboutDialogService>();
             _ = services.AddSingleton<IQuickStartDialogService, QuickStartDialogService>();
+            _ = services.AddSingleton<IMainWindowDialogs, MainWindowDialogs>();
+            _ = services.AddSingleton<IProfileStore, ProfileStore>();
+            _ = services.AddSingleton<IBuildCoordinator, BuildCoordinator>();
             _ = services.AddSingleton(TimeProvider.System);
             _ = services.AddSingleton<IUnhandledErrorDialogService, UnhandledErrorDialogService>();
             _ = services.AddSingleton<IUnhandledErrorReporter, UnhandledErrorReporter>();

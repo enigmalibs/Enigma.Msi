@@ -79,7 +79,7 @@ internal static class Program
         {
             File.WriteAllText(arguments.ResultPath, MsiPackageJson.SerializeResult(result));
         }
-        catch (Exception ex) when (IsFileAccessFailure(ex))
+        catch (Exception ex) when (FileAccessFailure.Matches(ex))
         {
             Console.Error.WriteLine($"The result file '{arguments.ResultPath}' could not be written: {ex.Message}");
             return ExitBadInput;
@@ -135,7 +135,7 @@ internal static class Program
             error = $"The {description} '{path}' is not a valid .msipkg.json document: {ex.Message}";
             return null;
         }
-        catch (Exception ex) when (IsFileAccessFailure(ex))
+        catch (Exception ex) when (FileAccessFailure.Matches(ex))
         {
             error = $"The {description} '{path}' could not be read: {ex.Message}";
             return null;
@@ -150,15 +150,8 @@ internal static class Program
         {
             File.WriteAllText(path, MsiPackageJson.SerializeResult(result));
         }
-        catch (Exception ex) when (IsFileAccessFailure(ex))
+        catch (Exception ex) when (FileAccessFailure.Matches(ex))
         {
         }
     }
-
-    /// <summary>
-    /// Whether <paramref name="exception"/> is one of the ways a file path can fail to be read or
-    /// written — as opposed to a defect, which must reach the top-level handler.
-    /// </summary>
-    private static bool IsFileAccessFailure(Exception exception)
-        => exception is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException;
 }

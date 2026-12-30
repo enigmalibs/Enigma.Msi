@@ -8,7 +8,7 @@
          first release and parted here. packaging/windows/buildmsi.ps1 reads this element
          (/Project/PropertyGroup/Version) for the installer's version and file name, so keep it here, and
          keep it X.Y.Z. -->
-    <Version>1.9.0</Version>
+    <Version>1.10.0</Version>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <ApplicationIcon>Assets/appicon.ico</ApplicationIcon>
   </PropertyGroup>
@@ -53,7 +53,7 @@
          keeps its own name, which the XAML and the MSI profiles use. It stays an AvaloniaResource too. -->
     <None Include="Assets/appicon.ico" TargetPath="app.ico" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
-  <!-- PHASE04's copy target, applied: the net472 worker lands in $(OutDir)worker/ and $(PublishDir)worker/,
+  <!-- The worker's deployment: the net472 worker lands in $(OutDir)worker/ and $(PublishDir)worker/,
        which is exactly where MsiBuildService looks for it. Defaults cover source dir and folder name. -->
   <Import Project="$(MSBuildThisFileDirectory)../../build/CopyWorkerOutput.targets" />
   <!-- The Skia and HarfBuzz native packages ship their platform debug symbols (libSkiaSharp.pdb alone

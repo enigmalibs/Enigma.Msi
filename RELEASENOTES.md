@@ -7,12 +7,97 @@ at 1.0.0 for the first release and part from 1.1.0 onwards. Newest release first
 
 | Artifact | Current version |
 |---|---|
-| Enigma.Msi.Desktop (application, MSI) | **1.9.0** |
+| Enigma.Msi.Desktop (application, MSI) | **1.10.0** |
 | Enigma.Msi (library, in-repo) | **1.0.0** |
 
 The sections below are the record of each release as it was made, and are not rewritten: the earlier ones
 describe the library as a NuGet package, which it no longer is — and, as it turned out, never was, since
 no version of it was ever pushed to a feed.
+
+## 1.10.0 — Enigma.Msi.Desktop
+
+An **application-only release** that fixes what a code review of the whole solution found. The installed app
+now keeps a log, files and builds that fail are explained instead of ending in the unexpected-error dialog,
+and the window stays responsive during file access and long builds. **The library remains at 1.0.0 and is not
+re-released.** The `.msipkg.json` format (`schemaVersion` 1) is unchanged, so profiles saved by 1.0.0 to 1.9.0
+open in 1.10.0 with no migration.
+
+### Fixed
+
+- **The installed app writes its log.** It went beside the executable, where a standard user cannot create a
+  file under Program Files, so nothing was recorded. It is now written to
+  `%LOCALAPPDATA%\Enigma.Msi\logs` (`~/.local/share/Enigma.Msi/logs` on Linux), and its size is limited.
+- **Build and Validate are available again at once.** Both stayed disabled until the notification with
+  their outcome was closed.
+- **A profile that cannot be opened or saved is explained in plain words**, not with the system's or the JSON
+  parser's own message. That one is in the log.
+- **A long build log no longer slows the window down.** The log pane draws only the lines in view, and a line
+  wider than the pane can be scrolled to instead of being cut off.
+- **A slow disk no longer freezes the window.** Opening and saving a profile blocked it for as long as a
+  network share or a sleeping drive took to answer.
+- **Opening a damaged profile leaves the form alone.** A profile with a `null` section, such as
+  `"install": null`, ended in the unexpected-error dialog with half of it loaded over the open package, and
+  the next *Save* could write that mix to the open file. It is now refused with *Could not open the
+  profile*.
+- **A build that cannot start says why.** When the temporary folder could not be written, or Windows refused
+  to start the worker, the app showed the unexpected-error dialog. Both are now reported as a failed build,
+  in the log and in the notification.
+- **Copying the details of an error no longer causes a second one.** When another program holds the clipboard,
+  the *Copy details* button says that it could not copy.
+- **The MSI file name is checked by Windows' rules on Linux too.** *Validate* and the quick start accepted
+  names such as `sub\Widget` or `a:b` there, and the profile failed only when it was built on Windows.
+
+### Changed
+
+- **New, Open, Save, Save as and Quick start wait for the file.** They are disabled while a profile is being
+  read or written, so none of them can change the package under a save that has not finished.
+- **The log says what worked too.** Each profile opened or saved and each build finished or cancelled leaves
+  one line, a build that could not start leaves a warning, and an error that closes the app is marked as
+  critical.
+- **A defect in the worker exits with `2`, not `1`.** A script that runs `Enigma.Msi.Worker.exe build` can
+  tell it from a package that does not build. When the MSI build itself fails, the whole exception, stack
+  trace included, is now in the build log.
+- **The icon of the *Something went wrong* dialog takes the theme's warning colour.**
+
+### Security
+
+- System.Text.Json is updated to 10.0.16, which fixes two denial-of-service vulnerabilities
+  (CVE-2026-128145 and CVE-2026-136570). The worker beside the app reads profiles with it.
+
+### Upgrading from 1.9
+
+- **An Enigma Msi 1.9.0 (or 1.7.0 or 1.8.0) installed from its MSI is upgraded in place.** The upgrade code is
+  unchanged, so *Installed apps* lists one Enigma Msi, at 1.10.0, in the same folder and with the same
+  shortcuts.
+- A log that an earlier version could write beside its executable stays where it is.
+- The installer is built the same way. `packaging/windows/buildmsi.ps1` reads the version from the app's
+  `<Version>` and writes `artifacts\Enigma.Msi.1.10.0.msi`.
+
+### Compatibility
+
+- No change to the `.msipkg.json` profile format. It is still **`schemaVersion` 1**. Profiles are
+  interchangeable between 1.0.0 and 1.10.0 in **both** directions.
+- **The library keeps its version, but its code changed with the app.** It is still 1.0.0, consumed in-repo by
+  `ProjectReference`, and targets `netstandard2.0` and `net10.0`:
+  - `MsiFileNameRules` is new. It holds the rules for the MSI file name.
+  - `MsiBuildService` takes an optional `IMsiPackageValidator`.
+  - A temporary folder that cannot be written and a worker that cannot be started are now failed results, not
+    exceptions.
+- **The worker changed too**, and the installer puts the new one beside the app. The installer itself is
+  still built by the 1.7.0 copy in `packaging/windows/Enigma.Msi.Worker/`, which is never installed.
+- **Dependencies:**
+  - System.Text.Json and Microsoft.Extensions.Hosting 10.0.14 → 10.0.16;
+  - NLog.Extensions.Logging 6.2.2 → 6.3.0;
+  - PolySharp 1.16.0 → 1.17.1, at compile time only.
+
+  On the test side, xunit.v3 is now 4.0.4, and Microsoft.Testing.Extensions.CodeCoverage 18.12.0 replaces
+  coverlet.collector.
+- **Held back:**
+  - Avalonia 12.2.2 is out, but the Avalonia set stays at 12.1.4 together with Enigma.Avalonia.Desktop 1.3.0,
+    which is built against it.
+  - WixSharp stays at 2.14.2. 2.15.1 is out, and it needs a real MSI build to be proven.
+- The app still targets **.NET 10.0** (`WinExe`) and is published framework-dependent for `win-x64`. It
+  still requires **Windows and the WiX CLI** (`dotnet tool install --global wix`) to build an MSI.
 
 ## 1.9.0 — Enigma.Msi.Desktop
 

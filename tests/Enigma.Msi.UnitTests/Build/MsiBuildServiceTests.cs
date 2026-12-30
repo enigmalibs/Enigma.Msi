@@ -162,6 +162,23 @@ public sealed class MsiBuildServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Build_WhenTheWorkerCannotBeStarted_SaysSoRatherThanThrowing()
+    {
+        // There, but no program: Windows refuses its format, Unix its missing execute permission.
+        string worker = Path.Combine(_root, "Enigma.Msi.Worker.exe");
+        File.WriteAllText(worker, "not a program");
+
+        MsiBuildResult result = await BuildAsync(
+            CreatePackage("succeed"),
+            service: new MsiBuildService(new MsiBuildServiceOptions { WorkerPath = worker }));
+
+        Assert.False(result.Success);
+        string error = Assert.Single(result.Errors);
+        Assert.Contains(worker, error, StringComparison.Ordinal);
+        Assert.Contains("could not be started", error, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Build_WhenNoWorkerIsConfigured_LooksInTheFolderBesideTheApplication()
     {
         // No WorkerPath: discovery falls back to AppContext.BaseDirectory/worker, where the test output
@@ -190,6 +207,16 @@ public sealed class MsiBuildServiceTests : IDisposable
         Assert.Equal(
             new[] { "appName: Required.", "install.releasePath: Directory does not exist." },
             result.Errors);
+    }
+
+    [Fact]
+    public async Task Build_WithAnInjectedValidator_LetsItDecide()
+    {
+        MsiBuildResult result = await BuildAsync(
+            CreatePackage("succeed"),
+            service: new MsiBuildService(validator: new RefusingValidator()));
+
+        Assert.Equal("appName: Not today.", Assert.Single(result.Errors));
     }
 
     [Fact]
@@ -264,7 +291,18 @@ public sealed class MsiBuildServiceTests : IDisposable
         var cancellation = new CancellationTokenSource();
         Task<MsiBuildResult> build = CreateService().BuildAsync(CreatePackage(directive), log, cancellation.Token);
 
-        await hanging.Task.WaitAsync(TimeSpan.FromSeconds(60), TestContext.Current.CancellationToken);
+        // Raced against the build itself: one that returns early will never announce anything, and its
+        // result says why.
+        Task first = await Task
+            .WhenAny(hanging.Task, build)
+            .WaitAsync(TimeSpan.FromSeconds(60), TestContext.Current.CancellationToken);
+
+        if (first == build)
+        {
+            MsiBuildResult result = await build;
+            Assert.Fail($"The build returned instead of hanging: {string.Join(" ", result.Errors)}");
+        }
+
         _spawned.Add(StubWorker.ProcessIdOf(log.Lines, "stub: pid="));
 
         return (build, log, cancellation);

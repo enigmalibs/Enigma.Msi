@@ -51,10 +51,7 @@ public sealed class UnhandledErrorReporter : IUnhandledErrorReporter
     /// <inheritdoc />
     public void Report(Exception exception, UnhandledErrorSource source)
     {
-        if (exception is null)
-        {
-            throw new ArgumentNullException(nameof(exception));
-        }
+        ArgumentNullException.ThrowIfNull(exception);
 
         if (_policy.IsIgnoredCancellation(exception))
         {
@@ -62,7 +59,10 @@ public sealed class UnhandledErrorReporter : IUnhandledErrorReporter
             return;
         }
 
-        _logger.LogError(exception, "An unhandled exception reached the safety net ({Source})", source);
+        // Critical for the one source that ends the process: by level alone, a log tells a crash from an error
+        // the app survived.
+        LogLevel level = source == UnhandledErrorSource.AppDomain ? LogLevel.Critical : LogLevel.Error;
+        _logger.Log(level, exception, "An unhandled exception reached the safety net ({Source})", source);
 
         _dispatcher.Post(() => Offer(exception));
     }
@@ -101,7 +101,7 @@ public sealed class UnhandledErrorReporter : IUnhandledErrorReporter
             {
                 try
                 {
-                    await _dialog.ShowAsync(batch).ConfigureAwait(true);
+                    await _dialog.ShowAsync(batch);
                 }
                 catch (Exception exception)
                 {

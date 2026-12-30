@@ -9,116 +9,168 @@ using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Enigma.Avalonia.Desktop.Controls.ContentDialog;
 using Enigma.Avalonia.Desktop.Controls.InfoBar;
-using Enigma.Avalonia.Desktop.Services;
-using Enigma.Msi.Build;
 using Enigma.Msi.Desktop.Services;
 using Enigma.Msi.Model;
-using Enigma.Msi.Serialization;
 using Enigma.Msi.Validation;
 using Microsoft.Extensions.Logging;
 
 namespace Enigma.Msi.Desktop.ViewModels;
 
 /// <summary>
-/// The window: the file commands around the form, the validate/build/cancel cycle, and the live build
-/// log.
+/// The window: the file commands around the form, and the validate/build/cancel cycle. It holds the state and
+/// decides; reading files, running a build and showing dialogs are its collaborators' work.
 /// </summary>
-public sealed partial class MainWindowViewModel : ObservableObject
+public sealed class MainWindowViewModel : ObservableObject
 {
     /// <summary>Extension of a saved package profile, including the leading dot.</summary>
     public const string ProfileExtension = ".msipkg.json";
 
-    // The control library's own defaults for a plain message-sized dialog.
-    private const double ConfirmationMinWidth = 320d;
-
-    private const double ConfirmationMaxWidth = 480d;
-
     private readonly IMsiPackageValidator _validator;
-    private readonly IMsiBuildService _buildService;
+    private readonly IProfileStore _profileStore;
+    private readonly IBuildCoordinator _buildCoordinator;
     private readonly IPathPickerService _pathPicker;
-    private readonly IContentDialogService _contentDialogService;
-    private readonly IInfoBarService _infoBarService;
-    private readonly IUiDispatcher _uiDispatcher;
-    private readonly IBuildProgressService _buildProgress;
-    private readonly IAboutDialogService _aboutDialog;
-    private readonly IQuickStartDialogService _quickStartDialog;
+    private readonly IMainWindowDialogs _dialogs;
     private readonly ILogger<MainWindowViewModel> _logger;
 
     private CancellationTokenSource? _buildCancellation;
     private bool _startupQuickStartOffered;
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Title))]
-    private string? _currentFilePath;
-
-    [ObservableProperty]
-    private string _statusMessage = "Ready.";
-
-    [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(BuildCommand))]
-    [NotifyCanExecuteChangedFor(nameof(CancelBuildCommand))]
-    private bool _isBuilding;
-
     /// <summary>Creates the window's ViewModel.</summary>
     /// <param name="package">The form this window edits.</param>
     /// <param name="validator">Checks the package before a build, and on demand.</param>
-    /// <param name="buildService">Runs the pre-flight check and the build.</param>
+    /// <param name="profileStore">Reads and writes profiles.</param>
+    /// <param name="buildCoordinator">Runs a build and owns its log.</param>
     /// <param name="pathPicker">Answers the open/save file questions.</param>
-    /// <param name="contentDialogService">Reports a failed file operation.</param>
-    /// <param name="infoBarService">Reports the outcome of validate and build.</param>
-    /// <param name="uiDispatcher">Marshals streamed log lines onto the UI thread.</param>
-    /// <param name="buildProgress">Shows the modal build card while a build runs.</param>
-    /// <param name="aboutDialog">Shows the About dialog.</param>
-    /// <param name="quickStartDialog">Collects the eight answers the quick start fills the form from.</param>
+    /// <param name="dialogs">Shows the window's dialogs and notifications.</param>
     /// <param name="logger">Records what the user did and what failed.</param>
     /// <exception cref="ArgumentNullException">Any argument is <see langword="null"/>.</exception>
     public MainWindowViewModel(
         PackageEditorViewModel package,
         IMsiPackageValidator validator,
-        IMsiBuildService buildService,
+        IProfileStore profileStore,
+        IBuildCoordinator buildCoordinator,
         IPathPickerService pathPicker,
-        IContentDialogService contentDialogService,
-        IInfoBarService infoBarService,
-        IUiDispatcher uiDispatcher,
-        IBuildProgressService buildProgress,
-        IAboutDialogService aboutDialog,
-        IQuickStartDialogService quickStartDialog,
+        IMainWindowDialogs dialogs,
         ILogger<MainWindowViewModel> logger)
     {
         Package = package ?? throw new ArgumentNullException(nameof(package));
         _validator = validator ?? throw new ArgumentNullException(nameof(validator));
-        _buildService = buildService ?? throw new ArgumentNullException(nameof(buildService));
+        _profileStore = profileStore ?? throw new ArgumentNullException(nameof(profileStore));
+        _buildCoordinator = buildCoordinator ?? throw new ArgumentNullException(nameof(buildCoordinator));
         _pathPicker = pathPicker ?? throw new ArgumentNullException(nameof(pathPicker));
-        _contentDialogService = contentDialogService ?? throw new ArgumentNullException(nameof(contentDialogService));
-        _infoBarService = infoBarService ?? throw new ArgumentNullException(nameof(infoBarService));
-        _uiDispatcher = uiDispatcher ?? throw new ArgumentNullException(nameof(uiDispatcher));
-        _buildProgress = buildProgress ?? throw new ArgumentNullException(nameof(buildProgress));
-        _aboutDialog = aboutDialog ?? throw new ArgumentNullException(nameof(aboutDialog));
-        _quickStartDialog = quickStartDialog ?? throw new ArgumentNullException(nameof(quickStartDialog));
+        _dialogs = dialogs ?? throw new ArgumentNullException(nameof(dialogs));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+
+        NewCommand = new RelayCommand(OnNew, () => CanReplacePackage);
+        OpenCommand = new AsyncRelayCommand(OnOpenAsync, () => CanReplacePackage);
+        SaveCommand = new AsyncRelayCommand(OnSaveAsync, () => CanReplacePackage);
+        SaveAsCommand = new AsyncRelayCommand(OnSaveAsAsync, () => CanReplacePackage);
+        ValidateCommand = new RelayCommand(OnValidate);
+        BuildCommand = new AsyncRelayCommand(OnBuildAsync, () => CanBuild);
+        CancelBuildCommand = new RelayCommand(OnCancelBuild, () => CanCancelBuild);
+        ClearLogCommand = new RelayCommand(OnClearLog);
+        ShowAboutCommand = new AsyncRelayCommand(OnShowAboutAsync);
+        QuickStartCommand = new AsyncRelayCommand(OnQuickStartAsync, () => CanReplacePackage);
+        ShowQuickStartOnStartupCommand = new AsyncRelayCommand(OnShowQuickStartOnStartupAsync);
 
         ValidationErrors.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasValidationErrors));
 
         // As-you-type gating: only the in-memory rules, never the disk ones — that separation is
         // exactly what IMsiPackageValidator's two methods exist for.
-        Package.Changed += (_, _) =>
-        {
-            OnPropertyChanged(nameof(IsPackageValid));
-            BuildCommand.NotifyCanExecuteChanged();
-        };
+        Package.Changed += (_, _) => IsPackageValid = PassesInMemoryRules();
+        IsPackageValid = PassesInMemoryRules();
     }
+
+    /// <summary>The open profile's path, or <see langword="null"/> for a package that was never saved.</summary>
+    public string? CurrentFilePath
+    {
+        get;
+        set
+        {
+            if (SetProperty(ref field, value))
+            {
+                OnPropertyChanged(nameof(Title));
+            }
+        }
+    }
+
+    /// <summary>The status line: what happened last.</summary>
+    public string StatusMessage { get; set => SetProperty(ref field, value); } = "Ready.";
+
+    /// <summary>Whether a build is running.</summary>
+    public bool IsBuilding
+    {
+        get;
+        set
+        {
+            if (SetProperty(ref field, value))
+            {
+                BuildCommand.NotifyCanExecuteChanged();
+                CancelBuildCommand.NotifyCanExecuteChanged();
+            }
+        }
+    }
+
+    /// <summary>Whether a profile is being read or written.</summary>
+    public bool IsFileBusy
+    {
+        get;
+        set
+        {
+            if (SetProperty(ref field, value))
+            {
+                NewCommand.NotifyCanExecuteChanged();
+                OpenCommand.NotifyCanExecuteChanged();
+                SaveCommand.NotifyCanExecuteChanged();
+                SaveAsCommand.NotifyCanExecuteChanged();
+                QuickStartCommand.NotifyCanExecuteChanged();
+            }
+        }
+    }
+
+    /// <summary>Starts a new, empty package. Discards whatever is in the form.</summary>
+    public RelayCommand NewCommand { get; }
+
+    /// <summary>Opens a <c>.msipkg.json</c> profile into the form.</summary>
+    public AsyncRelayCommand OpenCommand { get; }
+
+    /// <summary>Saves to the open profile, asking for a path the first time.</summary>
+    public AsyncRelayCommand SaveCommand { get; }
+
+    /// <summary>Saves to a profile path the user chooses.</summary>
+    public AsyncRelayCommand SaveAsCommand { get; }
+
+    /// <summary>Reports every problem with the package, without touching the worker.</summary>
+    public RelayCommand ValidateCommand { get; }
+
+    /// <summary>Validates, runs the pre-flight check, then builds the MSI through the worker.</summary>
+    public AsyncRelayCommand BuildCommand { get; }
+
+    /// <summary>Cancels the running build, killing the worker and its children.</summary>
+    public RelayCommand CancelBuildCommand { get; }
+
+    /// <summary>Empties the build log.</summary>
+    public RelayCommand ClearLogCommand { get; }
+
+    /// <summary>Shows the About dialog.</summary>
+    public AsyncRelayCommand ShowAboutCommand { get; }
+
+    /// <summary>
+    /// Asks the eight quick-start questions and fills the form from the answers.
+    /// </summary>
+    public AsyncRelayCommand QuickStartCommand { get; }
+
+    /// <summary>
+    /// Offers the quick start once, when the app opens on nothing.
+    /// </summary>
+    public AsyncRelayCommand ShowQuickStartOnStartupCommand { get; }
 
     /// <summary>The form holding the package being edited.</summary>
     public PackageEditorViewModel Package { get; }
 
-    /// <summary>
-    /// The build log, one line per entry. Append-only by construction: a line costs one
-    /// <see cref="ObservableCollection{T}.Add(T)"/>, never a re-concatenation of everything logged so
-    /// far — which is how the predecessor UI turned a long build into quadratic work.
-    /// </summary>
-    public ObservableCollection<string> BuildLog { get; } = [];
+    /// <summary>The build log, one line per entry.</summary>
+    public ObservableCollection<string> BuildLog => _buildCoordinator.Log;
 
     /// <summary>
     /// Everything wrong with the package as of the last validate or build attempt — input errors
@@ -134,17 +186,28 @@ public sealed partial class MainWindowViewModel : ObservableObject
     /// not the environment rules: those touch the disk, so running them on every keystroke would make
     /// typing a path hit the file system. They run when a build actually starts.
     /// </summary>
+    /// <remarks>
+    /// Computed once per change of the package and kept: the view and <c>BuildCommand</c> read it far more
+    /// often than it changes.
+    /// </remarks>
     public bool IsPackageValid
-        => Package.GetInputErrors().Count == 0 && _validator.Validate(Package.ToPackage()).IsValid;
+    {
+        get;
+        private set
+        {
+            if (SetProperty(ref field, value))
+            {
+                BuildCommand.NotifyCanExecuteChanged();
+            }
+        }
+    }
 
     /// <summary>The window title, showing the open profile.</summary>
     public string Title => CurrentFilePath is null
         ? "Enigma.Msi — new package"
         : $"Enigma.Msi — {Path.GetFileName(CurrentFilePath)}";
 
-    /// <summary>Starts a new, empty package. Discards whatever is in the form.</summary>
-    [RelayCommand]
-    private void New()
+    private void OnNew()
     {
         Package.Reset();
         ValidationErrors.Clear();
@@ -153,189 +216,137 @@ public sealed partial class MainWindowViewModel : ObservableObject
         StatusMessage = "New package.";
     }
 
-    /// <summary>Opens a <c>.msipkg.json</c> profile into the form.</summary>
-    [RelayCommand]
-    private async Task OpenAsync()
+    private async Task OnOpenAsync()
     {
-        if (await _pathPicker.PickProfileToOpenAsync().ConfigureAwait(true) is not { } path)
+        if (await _pathPicker.PickProfileToOpenAsync() is not { } path)
         {
             return;
         }
 
+        IsFileBusy = true;
+
         try
         {
-            string json = File.ReadAllText(path);
-            MsiPackage package = MsiPackageJson.Deserialize(json);
-
-            Package.LoadFrom(package);
+            // Loaded in full before the form is touched: a load that failed half-way would leave a mix of two
+            // packages under the path of the first, and the next save would write it there.
+            Package.LoadFrom(await _profileStore.LoadAsync(path));
             ValidationErrors.Clear();
             CurrentFilePath = path;
             StatusMessage = $"Opened {Path.GetFileName(path)}.";
+            _logger.LogInformation("Opened the profile {Path}.", path);
         }
         catch (Exception exception) when (exception is IOException
                                               or UnauthorizedAccessException
                                               or JsonException)
         {
             _logger.LogError(exception, "Could not open the profile {Path}.", path);
-            await ReportFileFailureAsync("Could not open the profile", path, exception).ConfigureAwait(true);
+            await ReportFileFailureAsync("Could not open the profile", path, exception);
+        }
+        finally
+        {
+            IsFileBusy = false;
         }
     }
 
-    /// <summary>Saves to the open profile, asking for a path the first time.</summary>
-    [RelayCommand]
-    private async Task SaveAsync()
+    private async Task OnSaveAsync()
     {
         if (CurrentFilePath is not { } path)
         {
-            await SaveAsAsync().ConfigureAwait(true);
+            await OnSaveAsAsync();
             return;
         }
 
-        await WriteProfileAsync(path).ConfigureAwait(true);
+        await WriteProfileAsync(path);
     }
 
-    /// <summary>Saves to a profile path the user chooses.</summary>
-    [RelayCommand]
-    private async Task SaveAsAsync()
+    private async Task OnSaveAsAsync()
     {
-        if (await _pathPicker.PickProfileToSaveAsync(SuggestedFileName()).ConfigureAwait(true) is not { } path)
+        if (await _pathPicker.PickProfileToSaveAsync(SuggestedFileName()) is not { } path)
         {
             return;
         }
 
-        await WriteProfileAsync(path).ConfigureAwait(true);
+        await WriteProfileAsync(path);
     }
 
-    /// <summary>Reports every problem with the package, without touching the worker.</summary>
-    [RelayCommand]
-    private async Task ValidateAsync()
+    private void OnValidate()
     {
         int count = RefreshValidationErrors();
 
         if (count == 0)
         {
             StatusMessage = "The package is valid.";
-            await ShowInfoBarAsync("Valid", "The package passed every check.", InfoBarSeverity.Success)
-                .ConfigureAwait(true);
+            _dialogs.Notify("Valid", "The package passed every check.", InfoBarSeverity.Success);
             return;
         }
 
         StatusMessage = FormatProblemCount(count);
-        await ShowInfoBarAsync("Not valid", FormatProblemCount(count), InfoBarSeverity.Error)
-            .ConfigureAwait(true);
+        _dialogs.Notify("Not valid", FormatProblemCount(count), InfoBarSeverity.Error);
     }
 
-    /// <summary>Validates, runs the pre-flight check, then builds the MSI through the worker.</summary>
-    [RelayCommand(CanExecute = nameof(CanBuild))]
-    private async Task BuildAsync()
+    private async Task OnBuildAsync()
     {
         int problems = RefreshValidationErrors();
 
         if (problems > 0)
         {
             StatusMessage = FormatProblemCount(problems);
-            await ShowInfoBarAsync(
-                    "Cannot build",
-                    $"{FormatProblemCount(problems)} Fix them and try again.",
-                    InfoBarSeverity.Error)
-                .ConfigureAwait(true);
+            _dialogs.Notify(
+                "Cannot build",
+                $"{FormatProblemCount(problems)} Fix them and try again.",
+                InfoBarSeverity.Error);
             return;
         }
 
+        BuildOutcome outcome;
+
         _buildCancellation = new CancellationTokenSource();
         IsBuilding = true;
+        StatusMessage = "Building…";
 
         try
         {
-            CancellationToken cancellationToken = _buildCancellation.Token;
-
-            // Up before the pre-flight check, so even the fast failures are shown as "something is
-            // happening" rather than as a window that ignored the button. Every path below takes it down
-            // again before it reports, so no outcome is ever read through the dimming.
-            await _buildProgress.ShowAsync(CancelBuildCommand).ConfigureAwait(true);
-
-            MsiPrerequisites prerequisites = await _buildService
-                .CheckPrerequisitesAsync(cancellationToken)
-                .ConfigureAwait(true);
-
-            if (!prerequisites.IsSatisfied)
-            {
-                foreach (string problem in prerequisites.Problems)
-                {
-                    AppendLog(problem);
-                }
-
-                StatusMessage = "The build environment is not ready.";
-                await _buildProgress.HideAsync().ConfigureAwait(true);
-                await ShowInfoBarAsync(
-                        "Cannot build",
-                        string.Join(" ", prerequisites.Problems),
-                        InfoBarSeverity.Error)
-                    .ConfigureAwait(true);
-                return;
-            }
-
-            StatusMessage = "Building…";
-            AppendLog($"Building with worker {prerequisites.WorkerPath}.");
-
-            MsiBuildResult result = await _buildService
-                .BuildAsync(Package.ToPackage(), new LogSink(AppendLog), cancellationToken)
-                .ConfigureAwait(true);
-
-            await _buildProgress.HideAsync().ConfigureAwait(true);
-            await ReportBuildResultAsync(result).ConfigureAwait(true);
+            outcome = await _buildCoordinator.BuildAsync(Package.ToPackage(), CancelBuildCommand, _buildCancellation.Token);
         }
-        catch (OperationCanceledException)
+        catch
         {
-            AppendLog("Build cancelled.");
-            StatusMessage = "Build cancelled.";
-            await _buildProgress.HideAsync().ConfigureAwait(true);
-            await ShowInfoBarAsync("Cancelled", "The build was cancelled.", InfoBarSeverity.Warning)
-                .ConfigureAwait(true);
+            // Not an outcome but a defect: the unhandled-error dialog reports it. The status line must not go
+            // on saying that a build is running.
+            StatusMessage = "The build failed.";
+            throw;
         }
         finally
         {
-            // Belt and braces: hiding is idempotent, so this only ever fires for a path that did not get
-            // to its own hide — an unexpected exception. The overlay is modal; leaving it up would lock
-            // the window.
-            await _buildProgress.HideAsync().ConfigureAwait(true);
-
             IsBuilding = false;
             _buildCancellation.Dispose();
             _buildCancellation = null;
         }
+
+        // Last, when the progress card is down and the window is back in its idle state: no outcome is read
+        // through the dimming, and Build is live again whatever the user does with the notification.
+        ReportOutcome(outcome);
     }
 
-    /// <summary>Cancels the running build, killing the worker and its children.</summary>
-    [RelayCommand(CanExecute = nameof(CanCancelBuild))]
-    private void CancelBuild()
+    private void OnCancelBuild()
     {
         StatusMessage = "Cancelling…";
         _buildCancellation?.Cancel();
     }
 
-    /// <summary>Empties the build log.</summary>
-    [RelayCommand]
-    private void ClearLog() => BuildLog.Clear();
+    private void OnClearLog() => BuildLog.Clear();
 
-    /// <summary>Shows the About dialog.</summary>
-    [RelayCommand]
-    private Task ShowAboutAsync() => _aboutDialog.ShowAsync();
+    private Task OnShowAboutAsync() => _dialogs.ShowAboutAsync();
 
-    /// <summary>
-    /// Asks the eight quick-start questions and fills the form from the answers.
-    /// </summary>
-    [RelayCommand]
-    private async Task QuickStartAsync()
+    private async Task OnQuickStartAsync()
     {
-        if (await _quickStartDialog.ShowAsync().ConfigureAwait(true) is not { } settings)
+        if (await _dialogs.ShowQuickStartAsync() is not { } settings)
         {
             return;
         }
 
         // Deliberately after the dialog, not before: a quick start the user opens and then cancels must
         // never have cost them a "replace the package?" prompt.
-        if (Package.HasData && !await ConfirmReplacingThePackageAsync().ConfigureAwait(true))
+        if (Package.HasData && !await _dialogs.ConfirmReplacingThePackageAsync())
         {
             return;
         }
@@ -347,16 +358,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
         _logger.LogInformation("Applied the quick start for {AppName}.", settings.AppName);
     }
 
-    /// <summary>
-    /// Offers the quick start once, when the app opens on nothing.
-    /// </summary>
-    /// <remarks>
-    /// Invoked from the window's <c>Opened</c> event, which is the only honest trigger: a ViewModel has
-    /// no notion of being shown. Once only, and never over work — so it cannot interrupt someone who
-    /// already has a package in front of them.
-    /// </remarks>
-    [RelayCommand]
-    private async Task ShowQuickStartOnStartupAsync()
+    // Invoked from the window's Opened event, which is the only honest trigger: a ViewModel has
+    // no notion of being shown. Once only, and never over work — so it cannot interrupt someone who
+    // already has a package in front of them.
+    private async Task OnShowQuickStartOnStartupAsync()
     {
         if (_startupQuickStartOffered || Package.HasData || CurrentFilePath is not null)
         {
@@ -366,77 +371,69 @@ public sealed partial class MainWindowViewModel : ObservableObject
         _startupQuickStartOffered = true;
 
         // The same path as the toolbar command, which on an empty form never asks for confirmation.
-        await QuickStartAsync().ConfigureAwait(true);
+        await OnQuickStartAsync();
     }
 
-    private async Task<bool> ConfirmReplacingThePackageAsync()
-    {
-        DialogResult result = await _contentDialogService
-            .ShowAsync(dialog =>
-            {
-                dialog.Title = "Replace the current package?";
-                dialog.Content = "The package in the form will be replaced. Unsaved changes are lost.";
-                dialog.PrimaryButtonText = "Yes";
-                dialog.CloseButtonText = "No";
-                dialog.DefaultButton = DefaultButton.Close;
-
-                // Stated, not inherited: ShowAsync leaves the six size properties as the previously shown
-                // dialog left them, and the quick-start card is a much wider thing than this sentence.
-                dialog.DialogWidth = double.NaN;
-                dialog.DialogHeight = double.NaN;
-                dialog.DialogMinWidth = ConfirmationMinWidth;
-                dialog.DialogMaxWidth = ConfirmationMaxWidth;
-                dialog.DialogMinHeight = 0d;
-                dialog.DialogMaxHeight = double.PositiveInfinity;
-            })
-            .ConfigureAwait(true);
-
-        // Only Yes counts: Escape and a click on the scrim both close with None.
-        return result == DialogResult.Primary;
-    }
+    // While a profile is being read or written, nothing else may replace the package or the open path: a New
+    // during a slow save would end up under the path of the profile that was saved.
+    private bool CanReplacePackage => !IsFileBusy;
 
     private bool CanBuild => !IsBuilding && IsPackageValid;
 
+    private bool PassesInMemoryRules()
+        => Package.GetInputErrors().Count == 0 && _validator.Validate(Package.ToPackage()).IsValid;
+
     private bool CanCancelBuild => IsBuilding;
 
-    private async Task ReportBuildResultAsync(MsiBuildResult result)
+    private void ReportOutcome(BuildOutcome outcome)
     {
-        if (result.Success)
+        switch (outcome.Kind)
         {
-            AppendLog($"Built {result.MsiPath}.");
-            StatusMessage = $"Built {result.MsiPath}.";
-            await ShowInfoBarAsync("Build succeeded", result.MsiPath ?? string.Empty, InfoBarSeverity.Success)
-                .ConfigureAwait(true);
-            return;
-        }
+            case BuildOutcomeKind.Succeeded:
+                StatusMessage = $"Built {outcome.MsiPath}.";
+                _dialogs.Notify("Build succeeded", outcome.MsiPath ?? string.Empty, InfoBarSeverity.Success);
+                break;
 
-        foreach (string error in result.Errors)
-        {
-            AppendLog(error);
-        }
+            case BuildOutcomeKind.EnvironmentNotReady:
+                StatusMessage = "The build environment is not ready.";
+                _dialogs.Notify("Cannot build", string.Join(" ", outcome.Problems), InfoBarSeverity.Error);
+                break;
 
-        _logger.LogWarning("The build failed with {ErrorCount} error(s).", result.Errors.Count);
-        StatusMessage = "The build failed.";
-        await ShowInfoBarAsync(
-                "Build failed",
-                result.Errors.Count == 0 ? "The worker reported no reason." : result.Errors[0],
-                InfoBarSeverity.Error)
-            .ConfigureAwait(true);
+            case BuildOutcomeKind.Cancelled:
+                StatusMessage = "Build cancelled.";
+                _dialogs.Notify("Cancelled", "The build was cancelled.", InfoBarSeverity.Warning);
+                break;
+
+            default:
+                StatusMessage = "The build failed.";
+                _dialogs.Notify(
+                    "Build failed",
+                    outcome.Problems.Count == 0 ? "The worker reported no reason." : outcome.Problems[0],
+                    InfoBarSeverity.Error);
+                break;
+        }
     }
 
     private async Task WriteProfileAsync(string path)
     {
+        IsFileBusy = true;
+
         try
         {
-            File.WriteAllText(path, MsiPackageJson.Serialize(Package.ToPackage()));
+            await _profileStore.SaveAsync(path, Package.ToPackage());
 
             CurrentFilePath = path;
             StatusMessage = $"Saved {Path.GetFileName(path)}.";
+            _logger.LogInformation("Saved the profile {Path}.", path);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             _logger.LogError(exception, "Could not save the profile {Path}.", path);
-            await ReportFileFailureAsync("Could not save the profile", path, exception).ConfigureAwait(true);
+            await ReportFileFailureAsync("Could not save the profile", path, exception);
+        }
+        finally
+        {
+            IsFileBusy = false;
         }
     }
 
@@ -472,47 +469,27 @@ public sealed partial class MainWindowViewModel : ObservableObject
     }
 
     private Task ReportFileFailureAsync(string title, string path, Exception exception)
-        => _contentDialogService.ShowMessageAsync(
+        => _dialogs.ReportFailureAsync(
             title,
-            $"{path}{Environment.NewLine}{Environment.NewLine}{exception.Message}",
-            "OK");
+            $"{path}{Environment.NewLine}{Environment.NewLine}{DescribeFileFailure(exception)}");
 
-    private Task ShowInfoBarAsync(string title, string message, InfoBarSeverity severity)
-        => _infoBarService.ShowAsync(bar =>
+    // Never the exception's own message: a parser's talks in byte positions, and the system's comes in the
+    // system's language. The log has it.
+    private static string DescribeFileFailure(Exception exception)
+        => exception switch
         {
-            bar.Title = title;
-            bar.Message = message;
-            bar.Severity = severity;
-        });
-
-    // One post for both consumers: the log pane and the overlay's message line are the same line arriving
-    // from the worker's reader thread, so they ride the same marshalling rather than each paying for it.
-    private void AppendLog(string line)
-        => _uiDispatcher.Post(() =>
-        {
-            BuildLog.Add(line);
-            _buildProgress.ReportMessage(line);
-        });
+            FileNotFoundException or DirectoryNotFoundException
+                => "The file or its folder does not exist.",
+            UnauthorizedAccessException
+                => "Access to the file was denied, or it is read-only.",
+            JsonException
+                => "The file is not a valid Enigma.Msi profile. The log file says what is wrong with it.",
+            _ => "The file could not be read or written: another program may be using it, or its drive may be unavailable."
+        };
 
     private static string FormatProblemCount(int count)
         => string.Format(
             CultureInfo.CurrentCulture,
             count == 1 ? "{0} problem found." : "{0} problems found.",
             count);
-
-    /// <summary>
-    /// Hands each streamed worker line straight to <see cref="AppendLog"/>. Deliberately not
-    /// <see cref="Progress{T}"/>: that type posts to the synchronization context captured at
-    /// construction, which makes the hand-off asynchronous even when the caller is already on the UI
-    /// thread — untestable without a dispatcher, and needless when <see cref="IUiDispatcher"/> already
-    /// owns the marshalling decision.
-    /// </summary>
-    private sealed class LogSink : IProgress<string>
-    {
-        private readonly Action<string> _append;
-
-        public LogSink(Action<string> append) => _append = append;
-
-        public void Report(string value) => _append(value);
-    }
 }

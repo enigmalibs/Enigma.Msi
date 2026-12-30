@@ -7,7 +7,7 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="xunit.v3" />
-    <PackageReference Include="coverlet.collector" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" />
     <!-- The only suite that substitutes: the app's ViewModels talk to the control library's services
          and to the build client, none of which a unit test may drive for real. -->
     <PackageReference Include="NSubstitute" />

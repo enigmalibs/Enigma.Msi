@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Input;
 using Enigma.Avalonia.Desktop.Services;
@@ -26,11 +27,13 @@ public sealed class BuildProgressService : IBuildProgressService
         => _overlayService = overlayService ?? throw new ArgumentNullException(nameof(overlayService));
 
     /// <inheritdoc />
-    public Task ShowAsync(ICommand cancelCommand)
+    public Task ShowAsync(ICommand cancelCommand, CancellationToken cancellationToken = default)
     {
-        if (cancelCommand is null)
+        ArgumentNullException.ThrowIfNull(cancelCommand);
+
+        if (cancellationToken.IsCancellationRequested)
         {
-            throw new ArgumentNullException(nameof(cancelCommand));
+            return Task.FromCanceled(cancellationToken);
         }
 
         // A fresh card per build: the alternative is one long-lived control whose stale message shows for

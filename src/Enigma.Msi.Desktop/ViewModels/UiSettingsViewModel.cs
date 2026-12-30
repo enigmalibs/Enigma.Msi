@@ -11,20 +11,19 @@ namespace Enigma.Msi.Desktop.ViewModels;
 /// the package carries no <c>ui</c> section and the build applies
 /// <see cref="UiSettings.CreateDefault"/> itself.
 /// </summary>
-public sealed partial class UiSettingsViewModel : ObservableObject
+public sealed class UiSettingsViewModel : ObservableObject
 {
     /// <summary>
     /// Whether the package pins its own managed UI. When <see langword="false"/>,
     /// <see cref="ToModel"/> returns <see langword="null"/> and the sequences below are shown only as
     /// what the build would apply anyway.
     /// </summary>
-    [ObservableProperty]
-    private bool _isCustomized;
+    public bool IsCustomized { get; set => SetProperty(ref field, value); }
 
-    // Qualified: the generated property name shadows the type name inside this class, exactly as it
-    // does in the model's own UiSettings.
-    [ObservableProperty]
-    private Wui _wui = Enigma.Msi.Model.Wui.WixUI_InstallDir;
+    // Qualified: the property's name shadows the type's inside this class, exactly as it does in the
+    // model's own UiSettings.
+    /// <summary>The WixUI dialog set that hosts the dialogs.</summary>
+    public Wui Wui { get; set => SetProperty(ref field, value); } = Enigma.Msi.Model.Wui.WixUI_InstallDir;
 
     /// <summary>Every WixUI dialog set that can be selected.</summary>
     public IReadOnlyList<Wui> AvailableWuis { get; } = Enum.GetValues<Enigma.Msi.Model.Wui>();

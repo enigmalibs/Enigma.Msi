@@ -1,3 +1,4 @@
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Input;
 
@@ -20,11 +21,15 @@ public interface IBuildProgressService
     /// <param name="cancelCommand">
     /// What the card's Cancel button invokes — the one cancel affordance while the overlay is up.
     /// </param>
+    /// <param name="cancellationToken">Checked before the card is shown.</param>
     /// <returns>A task that completes once the card is on screen.</returns>
     /// <exception cref="System.ArgumentNullException">
     /// <paramref name="cancelCommand"/> is <see langword="null"/>.
     /// </exception>
-    Task ShowAsync(ICommand cancelCommand);
+    /// <exception cref="System.OperationCanceledException">
+    /// <paramref name="cancellationToken"/> was signalled; no card is shown.
+    /// </exception>
+    Task ShowAsync(ICommand cancelCommand, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Replaces the card's message line with the latest thing the build said. A no-op while the card is
@@ -37,6 +42,10 @@ public interface IBuildProgressService
     /// Hides the card. Idempotent: hiding what is not shown is a no-op, which is what lets a caller hide
     /// it on the path it took <em>and</em> guarantee it in a <c>finally</c>.
     /// </summary>
+    /// <remarks>
+    /// Takes no token on purpose: this is the clean-up a cancelled build still needs. The card is modal, so
+    /// a hide that could be cancelled would leave the window locked.
+    /// </remarks>
     /// <returns>A task that completes once the card is gone.</returns>
     Task HideAsync();
 }

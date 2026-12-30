@@ -39,9 +39,9 @@ public interface IMsiBuildService
     /// build leaves no orphaned WiX processes behind.
     /// </param>
     /// <returns>
-    /// The outcome. A package that fails validation, an undiscoverable worker, and a failed MSI build
-    /// all come back as a failed <see cref="MsiBuildResult"/> carrying every reason — only genuinely
-    /// exceptional conditions throw.
+    /// The outcome. A package that fails validation, a worker that is missing or cannot be started, a
+    /// temporary folder that cannot be written, and a failed MSI build all come back as a failed
+    /// <see cref="MsiBuildResult"/> carrying every reason — only genuinely exceptional conditions throw.
     /// </returns>
     /// <exception cref="ArgumentNullException"><paramref name="package"/> is <see langword="null"/>.</exception>
     /// <exception cref="OperationCanceledException">
