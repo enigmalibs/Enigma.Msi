@@ -232,6 +232,31 @@ turns it into an `.msi`. A companion Avalonia desktop app drives the same model 
 >
 > The library is still at 1.0.0. The run tagged and pushed nothing.
 >
+> **The app-only 1.10.0 is prepared on Linux, and its Windows verification is still owed: the fixes of a full
+> code review.** It ships two `/vibe` runs:
+> - `review/2026-12-29-review-findings-fixes` closed the 28 findings of `docs/review/2026-12-29-solution.md`,
+>   one `CODE-REVIEW` item each, and `BUG-FF66` (System.Text.Json 10.0.16, two CVEs). What changed most:
+>   - `App` builds, starts and stops the host. `Program.Main` keeps the exception hooks.
+>   - `MainWindowViewModel` is split: `ProfileStore` reads and writes profiles, `BuildCoordinator` runs a build,
+>     and `MainWindowDialogs` holds the dialogs and the notification bar.
+>   - The ViewModels use no source generator: explicit `field` properties and get-only commands.
+>   - The log is in `%LOCALAPPDATA%\Enigma.Msi\logs` (`~/.local/share/Enigma.Msi/logs` on Linux).
+>   - `MsiFileNameRules` is the one place for the MSI file-name rules.
+>   - The library suite passes on Linux. Only the worker suite still needs Windows.
+> - `feature/2026-12-30-release-1-10-0` released it: `FEATURE-CEED`, `<Version>1.10.0`.
+>
+> Verified on Linux: a warning-free build, the library suite (140 passed, one Windows-only test skipped), the
+> desktop suite (304/304), a `win-x64` publish stamped 1.10.0 with the six `.wixsharp` files, and
+> `install.sh` / `uninstall.sh`.
+>
+> Still owed on Windows, **before the tag**: the whole suite, with the `net472` worker suite and its drift
+> guards, and the MSI built by `buildmsi`. The worker's code changed, so neither is a formality.
+>
+> **Owed after the tag:** the vendored worker is still the 1.7.0 copy, and the worker has changed since.
+> Refresh it from the `1.10.0` tag, as `packaging/windows/Enigma.Msi.Worker/README.md` says.
+>
+> The library is still at 1.0.0. The run tagged and pushed nothing.
+>
 > **Two traps the shared `ContentDialog` sets**, both worked around and worth knowing before adding a
 > third dialog: `IContentDialogService` owns **one** host whose reset *assigns* `IsPrimaryButtonEnabled`
 > instead of clearing it — so a binding onto the host must be disposed when the dialog closes, or it goes

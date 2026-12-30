@@ -1,6 +1,6 @@
 # FEATURE-CEED — Desktop app 1.10.0 release
 
-**Status:** TODO
+**Status:** DONE
 **Type:** FEATURE
 **Branch:** `feature/feature-ceed-release-1-10-0`
 **Run:** feature/2026-12-30-release-1-10-0
