@@ -7,15 +7,6 @@
              mc:Ignorable="d" d:DesignWidth="620" d:DesignHeight="680"
              x:Class="Enigma.Msi.Desktop.Views.QuickStartCard"
              x:DataType="vm:QuickStartViewModel">
-  <UserControl.Styles>
-    <Style Selector="TextBlock.hint">
-      <Setter Property="FontSize" Value="11" />
-      <Setter Property="Foreground" Value="{DynamicResource EnigmaForegroundTertiaryBrush}" />
-      <Setter Property="TextWrapping" Value="Wrap" />
-      <Setter Property="Margin" Value="0,4,0,0" />
-    </Style>
-  </UserControl.Styles>
-
   <StackPanel Spacing="12">
 
     <TextBlock Text="Answer these eight and the whole form is filled in — install path, product icon and two shortcuts. The MSI file name fills itself in as you type."
@@ -57,7 +48,7 @@
       <editors:TextEditor.ActionContent>
         <Button Content="Browse…"
                 Command="{Binding BrowseReleasePathCommand}"
-                Padding="4,2" />
+                Classes="compact" />
       </editors:TextEditor.ActionContent>
     </editors:TextEditor>
 
@@ -68,7 +59,7 @@
         <editors:TextEditor.ActionContent>
           <Button Content="Browse…"
                   Command="{Binding BrowseOutputPathCommand}"
-                  Padding="4,2" />
+                  Classes="compact" />
         </editors:TextEditor.ActionContent>
       </editors:TextEditor>
       <TextBlock Classes="hint"
@@ -81,7 +72,7 @@
       <editors:TextEditor.ActionContent>
         <Button Content="Browse…"
                 Command="{Binding BrowseIconCommand}"
-                Padding="4,2" />
+                Classes="compact" />
       </editors:TextEditor.ActionContent>
     </editors:TextEditor>
 
@@ -92,7 +83,7 @@
         <editors:TextEditor.ActionContent>
           <Button Content="Browse…"
                   Command="{Binding BrowseExecutableCommand}"
-                  Padding="4,2" />
+                  Classes="compact" />
         </editors:TextEditor.ActionContent>
       </editors:TextEditor>
       <TextBlock Classes="hint"

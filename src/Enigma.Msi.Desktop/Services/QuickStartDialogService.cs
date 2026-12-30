@@ -80,8 +80,7 @@ public sealed class QuickStartDialogService : IQuickStartDialogService
                     dialog.DialogMaxWidth = CardMaxWidth;
                     dialog.DialogMinHeight = 0d;
                     dialog.DialogMaxHeight = double.PositiveInfinity;
-                })
-                .ConfigureAwait(true);
+                });
 
             // Primary is the only value that counts as confirmation: Escape and a click on the scrim
             // both close with None, not Close.

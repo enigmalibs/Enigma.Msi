@@ -33,7 +33,7 @@ namespace Enigma.Msi.Desktop.ViewModels;
 /// <c>{ Path, Message }</c> shape so both sets display as one list.
 /// </para>
 /// </remarks>
-public sealed partial class PackageEditorViewModel : ObservableObject
+public sealed class PackageEditorViewModel : ObservableObject
 {
     /// <summary>The version a new package starts at.</summary>
     public const string DefaultVersion = "1.0.0";
@@ -56,63 +56,20 @@ public sealed partial class PackageEditorViewModel : ObservableObject
 
     private readonly IPathPickerService _pathPicker;
 
-    [ObservableProperty]
-    private string _appName = string.Empty;
-
-    [ObservableProperty]
-    private string _version = DefaultVersion;
-
-    [ObservableProperty]
-    private string _productId = string.Empty;
-
-    [ObservableProperty]
-    private string _upgradeCode = string.Empty;
-
-    [ObservableProperty]
-    private string _manufacturer = string.Empty;
-
-    [ObservableProperty]
-    private InstallScope _scope = InstallScope.PerMachine;
-
-    [ObservableProperty]
-    private CompressionLevel _compression = CompressionLevel.None;
-
-    [ObservableProperty]
-    private string _installPath = string.Empty;
-
-    [ObservableProperty]
-    private string _releasePath = string.Empty;
-
-    [ObservableProperty]
-    private string _outputPath = string.Empty;
-
-    [ObservableProperty]
-    private string _msiFilename = string.Empty;
-
-    [ObservableProperty]
-    private bool _hasControlPanelInfo;
-
-    [ObservableProperty]
-    private string _productIcon = string.Empty;
-
-    [ObservableProperty]
-    private string _comments = string.Empty;
-
-    [ObservableProperty]
-    private string _contact = string.Empty;
-
-    [ObservableProperty]
-    private string _helpLink = string.Empty;
-
-    [ObservableProperty]
-    private string _urlInfoAbout = string.Empty;
-
     /// <summary>Creates the form over the picker its browse buttons drive.</summary>
     /// <param name="pathPicker">Answers the folder and icon browse buttons.</param>
     /// <exception cref="ArgumentNullException"><paramref name="pathPicker"/> is <see langword="null"/>.</exception>
     public PackageEditorViewModel(IPathPickerService pathPicker)
     {
         _pathPicker = pathPicker ?? throw new ArgumentNullException(nameof(pathPicker));
+
+        NewProductIdCommand = new RelayCommand(OnNewProductId);
+        NewUpgradeCodeCommand = new RelayCommand(OnNewUpgradeCode);
+        AddShortcutCommand = new RelayCommand(OnAddShortcut);
+        RemoveShortcutCommand = new RelayCommand<ShortcutViewModel>(OnRemoveShortcut);
+        BrowseReleasePathCommand = new AsyncRelayCommand(OnBrowseReleasePathAsync);
+        BrowseOutputPathCommand = new AsyncRelayCommand(OnBrowseOutputPathAsync);
+        BrowseProductIconCommand = new AsyncRelayCommand(OnBrowseProductIconAsync);
 
         Shortcuts.CollectionChanged += OnShortcutsChanged;
         Ui.Changed += (_, _) => RaiseChanged();
@@ -128,6 +85,78 @@ public sealed partial class PackageEditorViewModel : ObservableObject
     /// collection edits nor changes inside a child ViewModel.
     /// </summary>
     public event EventHandler? Changed;
+
+    /// <summary>The application's name.</summary>
+    public string AppName { get; set => SetProperty(ref field, value); } = string.Empty;
+
+    /// <summary>The product version, as typed.</summary>
+    public string Version { get; set => SetProperty(ref field, value); } = DefaultVersion;
+
+    /// <summary>The GUID of this exact version, as typed.</summary>
+    public string ProductId { get; set => SetProperty(ref field, value); } = string.Empty;
+
+    /// <summary>The GUID of the product line, as typed.</summary>
+    public string UpgradeCode { get; set => SetProperty(ref field, value); } = string.Empty;
+
+    /// <summary>The manufacturer's name.</summary>
+    public string Manufacturer { get; set => SetProperty(ref field, value); } = string.Empty;
+
+    /// <summary>Whether the MSI installs for the machine or for the user.</summary>
+    public InstallScope Scope { get; set => SetProperty(ref field, value); } = InstallScope.PerMachine;
+
+    /// <summary>How hard the cabinets are compressed.</summary>
+    public CompressionLevel Compression { get; set => SetProperty(ref field, value); } = CompressionLevel.None;
+
+    /// <summary>The folder the application is installed to, tokens allowed.</summary>
+    public string InstallPath { get; set => SetProperty(ref field, value); } = string.Empty;
+
+    /// <summary>The folder whose contents are packaged.</summary>
+    public string ReleasePath { get; set => SetProperty(ref field, value); } = string.Empty;
+
+    /// <summary>The folder the MSI is written to.</summary>
+    public string OutputPath { get; set => SetProperty(ref field, value); } = string.Empty;
+
+    /// <summary>The MSI's file name, without its extension.</summary>
+    public string MsiFilename { get; set => SetProperty(ref field, value); } = string.Empty;
+
+    /// <summary>Whether the package carries a Control Panel section.</summary>
+    public bool HasControlPanelInfo { get; set => SetProperty(ref field, value); }
+
+    /// <summary>The product's icon file in the Control Panel; blank for none.</summary>
+    public string ProductIcon { get; set => SetProperty(ref field, value); } = string.Empty;
+
+    /// <summary>The Control Panel comments; blank for none.</summary>
+    public string Comments { get; set => SetProperty(ref field, value); } = string.Empty;
+
+    /// <summary>The support contact; blank for none.</summary>
+    public string Contact { get; set => SetProperty(ref field, value); } = string.Empty;
+
+    /// <summary>The support page; blank for none.</summary>
+    public string HelpLink { get; set => SetProperty(ref field, value); } = string.Empty;
+
+    /// <summary>The product's page; blank for none.</summary>
+    public string UrlInfoAbout { get; set => SetProperty(ref field, value); } = string.Empty;
+
+    /// <summary>Generates a fresh <see cref="ProductId"/>.</summary>
+    public RelayCommand NewProductIdCommand { get; }
+
+    /// <summary>Generates a fresh <see cref="UpgradeCode"/>.</summary>
+    public RelayCommand NewUpgradeCodeCommand { get; }
+
+    /// <summary>Adds a shortcut row named after the application.</summary>
+    public RelayCommand AddShortcutCommand { get; }
+
+    /// <summary>Removes the shortcut row given as parameter.</summary>
+    public RelayCommand<ShortcutViewModel> RemoveShortcutCommand { get; }
+
+    /// <summary>Picks <see cref="ReleasePath"/>.</summary>
+    public AsyncRelayCommand BrowseReleasePathCommand { get; }
+
+    /// <summary>Picks <see cref="OutputPath"/>.</summary>
+    public AsyncRelayCommand BrowseOutputPathCommand { get; }
+
+    /// <summary>Picks <see cref="ProductIcon"/>, starting at the release folder.</summary>
+    public AsyncRelayCommand BrowseProductIconCommand { get; }
 
     /// <summary>Every install scope that can be selected.</summary>
     public IReadOnlyList<InstallScope> AvailableScopes { get; } = Enum.GetValues<InstallScope>();
@@ -224,10 +253,7 @@ public sealed partial class PackageEditorViewModel : ObservableObject
     /// </remarks>
     public void ApplyQuickStart(QuickStartSettings settings)
     {
-        if (settings is null)
-        {
-            throw new ArgumentNullException(nameof(settings));
-        }
+        ArgumentNullException.ThrowIfNull(settings);
 
         Reset();
 
@@ -256,10 +282,7 @@ public sealed partial class PackageEditorViewModel : ObservableObject
     /// <exception cref="ArgumentNullException"><paramref name="package"/> is <see langword="null"/>.</exception>
     public void LoadFrom(MsiPackage package)
     {
-        if (package is null)
-        {
-            throw new ArgumentNullException(nameof(package));
-        }
+        ArgumentNullException.ThrowIfNull(package);
 
         SchemaVersion = package.SchemaVersion;
         AppName = package.AppName;
@@ -365,20 +388,16 @@ public sealed partial class PackageEditorViewModel : ObservableObject
         return errors;
     }
 
-    [RelayCommand]
-    private void NewProductId() => ProductId = Guid.NewGuid().ToString();
+    private void OnNewProductId() => ProductId = Guid.NewGuid().ToString();
 
-    [RelayCommand]
-    private void NewUpgradeCode() => UpgradeCode = Guid.NewGuid().ToString();
+    private void OnNewUpgradeCode() => UpgradeCode = Guid.NewGuid().ToString();
 
-    [RelayCommand]
-    private void AddShortcut() => Shortcuts.Add(new ShortcutViewModel { ShortcutName = AppName });
+    private void OnAddShortcut() => Shortcuts.Add(new ShortcutViewModel { ShortcutName = AppName });
 
     // Parameterized rather than driven by a selected row: each row carries its own remove button, so the
     // list needs no selection at all — and without a selection the editors inside a row no longer flash a
     // selected/pressed background when they are clicked into.
-    [RelayCommand]
-    private void RemoveShortcut(ShortcutViewModel? shortcut)
+    private void OnRemoveShortcut(ShortcutViewModel? shortcut)
     {
         if (shortcut is null)
         {
@@ -388,30 +407,25 @@ public sealed partial class PackageEditorViewModel : ObservableObject
         _ = Shortcuts.Remove(shortcut);
     }
 
-    [RelayCommand]
-    private async Task BrowseReleasePathAsync()
+    private async Task OnBrowseReleasePathAsync()
     {
-        if (await _pathPicker.PickFolderAsync("Select the folder to package", ReleasePath)
-                .ConfigureAwait(true) is { } path)
+        if (await _pathPicker.PickFolderAsync("Select the folder to package", ReleasePath) is { } path)
         {
             ReleasePath = path;
         }
     }
 
-    [RelayCommand]
-    private async Task BrowseOutputPathAsync()
+    private async Task OnBrowseOutputPathAsync()
     {
-        if (await _pathPicker.PickFolderAsync("Select where to write the MSI", OutputPath)
-                .ConfigureAwait(true) is { } path)
+        if (await _pathPicker.PickFolderAsync("Select where to write the MSI", OutputPath) is { } path)
         {
             OutputPath = path;
         }
     }
 
-    [RelayCommand]
-    private async Task BrowseProductIconAsync()
+    private async Task OnBrowseProductIconAsync()
     {
-        if (await _pathPicker.PickIconAsync(ReleasePath).ConfigureAwait(true) is { } path)
+        if (await _pathPicker.PickIconAsync(ReleasePath) is { } path)
         {
             ProductIcon = path;
         }

@@ -11,9 +11,8 @@
     <GenerateBindingRedirectsOutputType>true</GenerateBindingRedirectsOutputType>
   </PropertyGroup>
   <ItemGroup>
-    <!-- coverlet.collector is deliberately omitted here (the library suite carries it): it ships build
-         assets for net8.0+ only, so referencing it from net472 restores against a non-matching
-         framework and raises NU1701, which the zero-warnings build turns into an error. -->
+    <!-- No coverage package here: what this suite guards is the mapping to WixSharp, and the library's
+         coverage comes from its own suite. -->
     <PackageReference Include="xunit.v3" />
   </ItemGroup>
   <ItemGroup>
@@ -22,7 +21,8 @@
   <ItemGroup>
     <!-- The worker's own output directory — the path build/CopyWorkerOutput.targets copies from by default —
          stamped into the test assembly for WixSharpBuildDirTests: the worker seeds its .wixsharp folder
-         there, and this project's output only receives the worker's assemblies, not that folder. -->
+         there, and this project's output only receives the worker's assemblies, not that folder.
+         WorkerExitCodeTests runs the executable from there too. -->
     <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
       <_Parameter1>EnigmaMsiWorkerOutputDir</_Parameter1>
       <_Parameter2>$(MSBuildThisFileDirectory)../../src/Enigma.Msi.Worker/bin/$(Configuration)/net472/</_Parameter2>

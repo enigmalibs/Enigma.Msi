@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Enigma.Msi.Desktop.Services;
 using Enigma.Msi.Desktop.ViewModels;
@@ -230,7 +231,7 @@ public sealed class PackageEditorViewModelTests
     public async Task BrowseReleasePath_TakesThePickedFolder()
     {
         PackageEditorViewModel viewModel = CreateViewModel();
-        _pathPicker.PickFolderAsync(Arg.Any<string>(), Arg.Any<string?>()).Returns(@"C:\picked\release");
+        _pathPicker.PickFolderAsync(Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<CancellationToken>()).Returns(@"C:\picked\release");
 
         await viewModel.BrowseReleasePathCommand.ExecuteAsync(null);
 
@@ -242,7 +243,7 @@ public sealed class PackageEditorViewModelTests
     {
         PackageEditorViewModel viewModel = CreateViewModel();
         viewModel.OutputPath = @"C:\kept";
-        _pathPicker.PickFolderAsync(Arg.Any<string>(), Arg.Any<string?>()).Returns((string?)null);
+        _pathPicker.PickFolderAsync(Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<CancellationToken>()).Returns((string?)null);
 
         await viewModel.BrowseOutputPathCommand.ExecuteAsync(null);
 
@@ -253,7 +254,7 @@ public sealed class PackageEditorViewModelTests
     public async Task BrowseProductIcon_TakesThePickedFile()
     {
         PackageEditorViewModel viewModel = CreateViewModel();
-        _pathPicker.PickIconAsync(Arg.Any<string?>()).Returns(@"C:\picked\app.ico");
+        _pathPicker.PickIconAsync(Arg.Any<string?>(), Arg.Any<CancellationToken>()).Returns(@"C:\picked\app.ico");
 
         await viewModel.BrowseProductIconCommand.ExecuteAsync(null);
 

@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Enigma.Msi.Desktop.Services;
 using Enigma.Msi.Desktop.ViewModels;
@@ -147,9 +149,8 @@ public sealed class QuickStartViewModelTests
     {
         QuickStartViewModel viewModel = CreateViewModel();
 
-        // '/' is an invalid file-name character on every platform this suite runs on, so the expectation
-        // does not depend on the host.
-        viewModel.AppName = "Contoso/Widget";
+        // What Windows refuses, on whatever platform this runs: the MSI is a Windows file.
+        viewModel.AppName = @"Con:toso/Wid\get?";
         viewModel.Version = "2.1.0";
 
         Assert.Equal("ContosoWidget.2.1.0", viewModel.MsiFilename);
@@ -194,6 +195,52 @@ public sealed class QuickStartViewModelTests
         Assert.Equal("Widget.2.0.0", viewModel.MsiFilename);
     }
 
+    [Theory]
+    [InlineData(nameof(QuickStartViewModel.AppName))]
+    [InlineData(nameof(QuickStartViewModel.Version))]
+    [InlineData(nameof(QuickStartViewModel.Manufacturer))]
+    [InlineData(nameof(QuickStartViewModel.OutputPath))]
+    [InlineData(nameof(QuickStartViewModel.IconPath))]
+    [InlineData(
+        nameof(QuickStartViewModel.MsiFilename),
+        nameof(QuickStartViewModel.MsiFilenameError),
+        nameof(QuickStartViewModel.HasMsiFilenameError))]
+    [InlineData(
+        nameof(QuickStartViewModel.ReleasePath),
+        nameof(QuickStartViewModel.ExecutableRelativePath),
+        nameof(QuickStartViewModel.ExecutableError),
+        nameof(QuickStartViewModel.HasExecutableError))]
+    [InlineData(
+        nameof(QuickStartViewModel.ExecutablePath),
+        nameof(QuickStartViewModel.ExecutableRelativePath),
+        nameof(QuickStartViewModel.ExecutableError),
+        nameof(QuickStartViewModel.HasExecutableError))]
+    public void EveryAnswer_TellsWhatIsComputedFromIt(string answer, params string[] dependents)
+    {
+        QuickStartViewModel viewModel = CreateViewModel();
+        var changed = new List<string?>();
+        viewModel.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+        typeof(QuickStartViewModel).GetProperty(answer)!.SetValue(viewModel, "something else");
+
+        Assert.Superset(
+            new HashSet<string?> { answer, nameof(QuickStartViewModel.CanApply) }.Union(dependents).ToHashSet(),
+            changed.ToHashSet());
+    }
+
+    [Fact]
+    public void ReleasePath_TellsTheTwoBrowseButtonsItGates()
+    {
+        QuickStartViewModel viewModel = CreateViewModel();
+        List<string> told = [];
+        viewModel.BrowseIconCommand.CanExecuteChanged += (_, _) => told.Add("Icon");
+        viewModel.BrowseExecutableCommand.CanExecuteChanged += (_, _) => told.Add("Executable");
+
+        viewModel.ReleasePath = @"C:\drops\Widget";
+
+        Assert.Equal(["Icon", "Executable"], told);
+    }
+
     [Fact]
     public void MsiFilename_RaisesChangeNotificationWhenDerived()
     {
@@ -207,12 +254,15 @@ public sealed class QuickStartViewModelTests
         Assert.Contains(nameof(QuickStartViewModel.CanApply), changed);
     }
 
-    [Fact]
-    public void MsiFilenameError_RejectsAnInvalidCharacter()
+    [Theory]
+    [InlineData("drops/Widget")]
+    [InlineData(@"drops\Widget")]
+    [InlineData("a:b")]
+    public void MsiFilenameError_RejectsAnInvalidCharacter(string filename)
     {
         QuickStartViewModel viewModel = CreateCompleteViewModel();
 
-        viewModel.MsiFilename = "drops/Widget";
+        viewModel.MsiFilename = filename;
 
         Assert.Equal(QuickStartViewModel.MsiFilenameInvalidCharactersMessage, viewModel.MsiFilenameError);
         Assert.True(viewModel.HasMsiFilenameError);
@@ -316,7 +366,7 @@ public sealed class QuickStartViewModelTests
     public async Task BrowseReleasePath_TakesThePickedFolder()
     {
         QuickStartViewModel viewModel = CreateViewModel();
-        _pathPicker.PickFolderAsync(Arg.Any<string>(), Arg.Any<string?>()).Returns(ReleaseFolder);
+        _pathPicker.PickFolderAsync(Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<CancellationToken>()).Returns(ReleaseFolder);
 
         await viewModel.BrowseReleasePathCommand.ExecuteAsync(null);
 
@@ -328,7 +378,7 @@ public sealed class QuickStartViewModelTests
     {
         QuickStartViewModel viewModel = CreateViewModel();
         viewModel.ReleasePath = ReleaseFolder;
-        _pathPicker.PickFolderAsync(Arg.Any<string>(), Arg.Any<string?>()).Returns((string?)null);
+        _pathPicker.PickFolderAsync(Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<CancellationToken>()).Returns((string?)null);
 
         await viewModel.BrowseReleasePathCommand.ExecuteAsync(null);
 
@@ -340,12 +390,12 @@ public sealed class QuickStartViewModelTests
     {
         QuickStartViewModel viewModel = CreateViewModel();
         viewModel.OutputPath = Path.Combine(Root, "old-drops");
-        _pathPicker.PickFolderAsync(Arg.Any<string>(), Arg.Any<string?>()).Returns(OutputFolder);
+        _pathPicker.PickFolderAsync(Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<CancellationToken>()).Returns(OutputFolder);
 
         await viewModel.BrowseOutputPathCommand.ExecuteAsync(null);
 
         Assert.Equal(OutputFolder, viewModel.OutputPath);
-        _ = _pathPicker.Received(1).PickFolderAsync(Arg.Any<string>(), Path.Combine(Root, "old-drops"));
+        _ = _pathPicker.Received(1).PickFolderAsync(Arg.Any<string>(), Path.Combine(Root, "old-drops"), Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -353,7 +403,7 @@ public sealed class QuickStartViewModelTests
     {
         QuickStartViewModel viewModel = CreateViewModel();
         viewModel.OutputPath = OutputFolder;
-        _pathPicker.PickFolderAsync(Arg.Any<string>(), Arg.Any<string?>()).Returns((string?)null);
+        _pathPicker.PickFolderAsync(Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<CancellationToken>()).Returns((string?)null);
 
         await viewModel.BrowseOutputPathCommand.ExecuteAsync(null);
 
@@ -366,12 +416,12 @@ public sealed class QuickStartViewModelTests
         QuickStartViewModel viewModel = CreateViewModel();
         viewModel.ReleasePath = ReleaseFolder;
         string icon = Path.Combine(ReleaseFolder, "app.ico");
-        _pathPicker.PickIconAsync(Arg.Any<string?>()).Returns(icon);
+        _pathPicker.PickIconAsync(Arg.Any<string?>(), Arg.Any<CancellationToken>()).Returns(icon);
 
         await viewModel.BrowseIconCommand.ExecuteAsync(null);
 
         Assert.Equal(icon, viewModel.IconPath);
-        _ = _pathPicker.Received(1).PickIconAsync(ReleaseFolder);
+        _ = _pathPicker.Received(1).PickIconAsync(ReleaseFolder, Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -380,12 +430,12 @@ public sealed class QuickStartViewModelTests
         QuickStartViewModel viewModel = CreateViewModel();
         viewModel.ReleasePath = ReleaseFolder;
         string executable = Path.Combine(ReleaseFolder, "Widget.exe");
-        _pathPicker.PickExecutableAsync(Arg.Any<string?>()).Returns(executable);
+        _pathPicker.PickExecutableAsync(Arg.Any<string?>(), Arg.Any<CancellationToken>()).Returns(executable);
 
         await viewModel.BrowseExecutableCommand.ExecuteAsync(null);
 
         Assert.Equal(executable, viewModel.ExecutablePath);
-        _ = _pathPicker.Received(1).PickExecutableAsync(ReleaseFolder);
+        _ = _pathPicker.Received(1).PickExecutableAsync(ReleaseFolder, Arg.Any<CancellationToken>());
     }
 
     [Fact]

@@ -396,8 +396,13 @@ There is **no pack step**: `src/Enigma.Msi` sets `IsPackable=false` and is consu
 On the .NET 10 SDK in MTP mode, `dotnet test <solution>` is **rejected** — the solution must be
 passed through the explicit `--solution` flag, as above.
 
-Tests are **MTP-native**: `xunit.v3` + `coverlet.collector`, with **no** `Microsoft.NET.Test.Sdk` and
-no `xunit.runner.visualstudio`.
+Tests are **MTP-native**: `xunit.v3` + `Microsoft.Testing.Extensions.CodeCoverage`, with **no**
+`Microsoft.NET.Test.Sdk`, `xunit.runner.visualstudio` or `coverlet.collector` — VSTest parts, which MTP v2
+does not host. Collect coverage per project; the report lands in its `TestResults/`:
+
+```bash
+dotnet test --project tests/Enigma.Msi.UnitTests -c Release -- --coverage --coverage-output-format cobertura --coverage-output coverage.cobertura.xml
+```
 
 `tests/Enigma.Msi.Desktop.UnitTests` is the one suite with a UI dependency: `Avalonia.Headless` gives
 it a windowing platform with no screen behind it, so a test can load real markup. `HeadlessAvaloniaFixture`
@@ -412,6 +417,11 @@ the plain `[Fact]` ViewModel tests are unaffected. It is Enigma.GitClient's fixt
   explicitly). File-scoped namespaces, namespace == folder, one type per file. Follow
   `.editorconfig`; do not introduce warnings.
 - **Documentation.** Public APIs carry XML doc comments (`GenerateDocumentationFile=true`).
+- **Cancellation.** Every async seam takes a trailing `CancellationToken cancellationToken = default`, with
+  one exception in the app: the dialog seams (`IMainWindowDialogs`, `IAboutDialogService`,
+  `IQuickStartDialogService`, `IUnhandledErrorDialogService`) and `IBuildProgressService.HideAsync` take
+  none. The control library accepts no token, a dialog ends by the user's action, and hiding the modal
+  build card is the clean-up a cancelled build still needs.
 - **Profiles.** Saved packages are `<name>.msipkg.json` and carry a `schemaVersion`. The legacy
   `<App>.msiprofile.<version>.json` format is a deliberate clean break — **there is no importer**.
 - **`.gitignore` gotcha.** The `*.msi` rule is paired with a `!*.msi/` negation: gitignore patterns

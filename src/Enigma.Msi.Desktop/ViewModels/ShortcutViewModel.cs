@@ -9,7 +9,7 @@ namespace Enigma.Msi.Desktop.ViewModels;
 /// a blank optional field to <see langword="null"/> in both directions so a shortcut the user left
 /// alone does not serialize an empty string.
 /// </summary>
-public sealed partial class ShortcutViewModel : ObservableObject
+public sealed class ShortcutViewModel : ObservableObject
 {
     /// <summary>The special-folder token a new shortcut starts at.</summary>
     public const string DefaultShortcutPath = "%ProgramMenu%";
@@ -17,21 +17,30 @@ public sealed partial class ShortcutViewModel : ObservableObject
     /// <summary>What <see cref="DisplayName"/> falls back to while the row has no name yet.</summary>
     public const string UnnamedDisplayName = "Shortcut";
 
-    [ObservableProperty]
-    private string _shortcutPath = DefaultShortcutPath;
+    /// <summary>The folder the shortcut is created in, tokens allowed.</summary>
+    public string ShortcutPath { get; set => SetProperty(ref field, value); } = DefaultShortcutPath;
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(DisplayName))]
-    private string _shortcutName = string.Empty;
+    /// <summary>The shortcut's name.</summary>
+    public string ShortcutName
+    {
+        get;
+        set
+        {
+            if (SetProperty(ref field, value))
+            {
+                OnPropertyChanged(nameof(DisplayName));
+            }
+        }
+    } = string.Empty;
 
-    [ObservableProperty]
-    private string _targetPath = string.Empty;
+    /// <summary>What the shortcut starts, tokens allowed.</summary>
+    public string TargetPath { get; set => SetProperty(ref field, value); } = string.Empty;
 
-    [ObservableProperty]
-    private string _iconPath = string.Empty;
+    /// <summary>The shortcut's icon file; blank for the target's own.</summary>
+    public string IconPath { get; set => SetProperty(ref field, value); } = string.Empty;
 
-    [ObservableProperty]
-    private string _arguments = string.Empty;
+    /// <summary>The arguments passed to the target; blank for none.</summary>
+    public string Arguments { get; set => SetProperty(ref field, value); } = string.Empty;
 
     /// <summary>
     /// The row's card header — its <see cref="ShortcutName"/>, or <see cref="UnnamedDisplayName"/> while
@@ -45,10 +54,7 @@ public sealed partial class ShortcutViewModel : ObservableObject
     /// <exception cref="ArgumentNullException"><paramref name="shortcut"/> is <see langword="null"/>.</exception>
     public static ShortcutViewModel FromModel(Shortcut shortcut)
     {
-        if (shortcut is null)
-        {
-            throw new ArgumentNullException(nameof(shortcut));
-        }
+        ArgumentNullException.ThrowIfNull(shortcut);
 
         return new ShortcutViewModel
         {

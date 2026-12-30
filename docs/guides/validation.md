@@ -33,6 +33,7 @@ so one instance can be shared or registered as a singleton.
 |---|---|---|
 | `IMsiPackageValidator` | `Enigma.Msi.Validation` | The interface. DI-friendly. |
 | `MsiPackageValidator` | `Enigma.Msi.Validation` | The default implementation. Create with `new`. |
+| `MsiFileNameRules` | `Enigma.Msi.Validation` | The two rules on `output.msiFilename` as static functions, for a UI that checks the name as it is typed. |
 | `MsiValidationResult` | `Enigma.Msi.Validation` | `Errors` (`IReadOnlyList<MsiValidationError>`) and `IsValid`. `MsiValidationResult.Valid` is the shared empty result. |
 | `MsiValidationError` | `Enigma.Msi.Validation` | `Path` and `Message`; `ToString()` renders `path: message`. |
 
@@ -58,7 +59,7 @@ error read out of a profile and an error reported by the library name the same t
 | `install.releasePath` | Non-blank. |
 | `output` | Not `null`. |
 | `output.outputPath` | Non-blank. |
-| `output.msiFilename` | Non-blank; a plain file name (no directory separators, no characters invalid in a file name); must not end in `.msi`. |
+| `output.msiFilename` | Non-blank; a plain Windows file name on whatever system validates it (no directory separators, no characters Windows refuses: `MsiFileNameRules`); must not end in `.msi`. |
 | `shortcuts` | Not `null` — use an empty list for "no shortcuts". |
 | `shortcuts[i]` | Not `null`. |
 | `shortcuts[i].shortcutPath`, `.shortcutName`, `.targetPath` | Non-blank. |

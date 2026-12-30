@@ -95,6 +95,39 @@ public sealed class UnhandledErrorPolicyTests
     }
 
     [Fact]
+    public void AStormOfErrors_KeepsTheFirstOnes_AndCountsTheRest()
+    {
+        UnhandledErrorPolicy policy = new(_time);
+
+        for (int index = 1; index <= 1000; index++)
+        {
+            _ = policy.Offer(Thrown($"error {index}"));
+        }
+
+        UnhandledErrorBatch batch = policy.Pending!;
+        Assert.Equal(UnhandledErrorBatch.KeptErrors, batch.Errors.Count);
+        Assert.Equal("error 1", batch.First.Message);
+        Assert.Equal(999, batch.More);
+        Assert.Contains("Error 20 of 1000", batch.Details, StringComparison.Ordinal);
+        Assert.DoesNotContain("error 21", batch.Details, StringComparison.Ordinal);
+        Assert.EndsWith("980 more error(s) are not shown here; the log file has every one.", batch.Details, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AClosedError_IsForgotten_OnceTheRepeatWindowHasPassed()
+    {
+        UnhandledErrorPolicy policy = new(_time);
+        Close(policy, "one");
+        Close(policy, "two");
+        Assert.Equal(2, policy.RememberedCount);
+
+        _time.Advance(UnhandledErrorPolicy.RepeatWindow);
+        Close(policy, "three");
+
+        Assert.Equal(1, policy.RememberedCount);
+    }
+
+    [Fact]
     public void ACancellationSomeoneAskedFor_IsIgnored()
     {
         UnhandledErrorPolicy policy = new(_time);
@@ -188,6 +221,13 @@ public sealed class UnhandledErrorPolicyTests
         ArgumentNullException exception = Assert.Throws<ArgumentNullException>(() => new UnhandledErrorPolicy(null!));
 
         Assert.Equal("time", exception.ParamName);
+    }
+
+    private static void Close(UnhandledErrorPolicy policy, string message)
+    {
+        _ = policy.Offer(Thrown(message));
+        _ = policy.BeginShow();
+        policy.EndShow();
     }
 
     // Thrown and caught in one place, so two calls with one message carry the same stack trace — the same

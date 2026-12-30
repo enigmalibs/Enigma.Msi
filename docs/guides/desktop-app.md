@@ -210,8 +210,10 @@ section with a **Copy details** button for a bug report.
   you close it.
 - **It waits its turn.** If another dialog is open, or a build is running, it appears once that dialog closes
   or the build ends.
-- **Everything is logged** to `Enigma.Msi.Desktop.log` beside the executable, shown or not — including a
-  failure to start, which no dialog could report.
+- **Everything is logged**, shown or not — including a failure to start, which no dialog could report. The
+  file is `Enigma.Msi.Desktop.log`, in `%LOCALAPPDATA%\Enigma.Msi\logs` on Windows and
+  `~/.local/share/Enigma.Msi/logs` on Linux. At 5 MB it is archived beside itself, and the five latest
+  archives are kept.
 
 ## Notes
 

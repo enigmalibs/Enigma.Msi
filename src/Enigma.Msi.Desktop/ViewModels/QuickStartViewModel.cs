@@ -1,10 +1,10 @@
 using System;
-using System.IO;
 using System.Text;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Enigma.Msi.Desktop.Services;
+using Enigma.Msi.Validation;
 
 namespace Enigma.Msi.Desktop.ViewModels;
 
@@ -31,7 +31,7 @@ namespace Enigma.Msi.Desktop.ViewModels;
 /// reported once, by the main form's Problems pane, instead of half-reported here as well.
 /// </para>
 /// </remarks>
-public sealed partial class QuickStartViewModel : ObservableObject
+public sealed class QuickStartViewModel : ObservableObject
 {
     /// <summary>What the dialog says when the chosen executable sits outside the release folder.</summary>
     public const string ExecutableOutsideReleaseFolderMessage =
@@ -49,21 +49,52 @@ public sealed partial class QuickStartViewModel : ObservableObject
 
     private const char MsiFilenameSeparator = '.';
 
-    private const string MsiExtension = ".msi";
-
     private readonly IPathPickerService _pathPicker;
 
     // What the MSI file name was last derived as. Blank to start with, which is also what an empty
     // application name derives — so the field and this agree before anything has been typed.
     private string _derivedMsiFilename = string.Empty;
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CanApply))]
-    private string _appName = string.Empty;
+    /// <summary>Creates the form over the picker its four browse buttons drive.</summary>
+    /// <param name="pathPicker">Answers the release-folder, output-folder, icon and executable questions.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="pathPicker"/> is <see langword="null"/>.</exception>
+    public QuickStartViewModel(IPathPickerService pathPicker)
+    {
+        _pathPicker = pathPicker ?? throw new ArgumentNullException(nameof(pathPicker));
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CanApply))]
-    private string _version = PackageEditorViewModel.DefaultVersion;
+        BrowseReleasePathCommand = new AsyncRelayCommand(OnBrowseReleasePathAsync);
+        BrowseOutputPathCommand = new AsyncRelayCommand(OnBrowseOutputPathAsync);
+        BrowseIconCommand = new AsyncRelayCommand(OnBrowseIconAsync, () => HasReleasePath);
+        BrowseExecutableCommand = new AsyncRelayCommand(OnBrowseExecutableAsync, () => HasReleasePath);
+    }
+
+    /// <summary>The application's name.</summary>
+    public string AppName
+    {
+        get;
+        set
+        {
+            if (SetProperty(ref field, value))
+            {
+                FollowDerivedMsiFilename();
+                OnPropertyChanged(nameof(CanApply));
+            }
+        }
+    } = string.Empty;
+
+    /// <summary>The product version, as typed.</summary>
+    public string Version
+    {
+        get;
+        set
+        {
+            if (SetProperty(ref field, value))
+            {
+                FollowDerivedMsiFilename();
+                OnPropertyChanged(nameof(CanApply));
+            }
+        }
+    } = PackageEditorViewModel.DefaultVersion;
 
     /// <summary>
     /// The <c>.msi</c> file's base name, without the extension. Derived from <see cref="AppName"/> and
@@ -72,45 +103,104 @@ public sealed partial class QuickStartViewModel : ObservableObject
     /// what was last derived. A name typed by hand is left alone from then on; emptying the field hands it
     /// back to the derivation at the next edit of either.
     /// </summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CanApply))]
-    [NotifyPropertyChangedFor(nameof(MsiFilenameError))]
-    [NotifyPropertyChangedFor(nameof(HasMsiFilenameError))]
-    private string _msiFilename = string.Empty;
+    public string MsiFilename
+    {
+        get;
+        set
+        {
+            if (SetProperty(ref field, value))
+            {
+                OnPropertyChanged(nameof(CanApply));
+                OnPropertyChanged(nameof(MsiFilenameError));
+                OnPropertyChanged(nameof(HasMsiFilenameError));
+            }
+        }
+    } = string.Empty;
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CanApply))]
-    private string _manufacturer = string.Empty;
+    /// <summary>The manufacturer's name.</summary>
+    public string Manufacturer
+    {
+        get;
+        set
+        {
+            if (SetProperty(ref field, value))
+            {
+                OnPropertyChanged(nameof(CanApply));
+            }
+        }
+    } = string.Empty;
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CanApply))]
-    [NotifyPropertyChangedFor(nameof(ExecutableRelativePath))]
-    [NotifyPropertyChangedFor(nameof(ExecutableError))]
-    [NotifyPropertyChangedFor(nameof(HasExecutableError))]
-    [NotifyCanExecuteChangedFor(nameof(BrowseIconCommand))]
-    [NotifyCanExecuteChangedFor(nameof(BrowseExecutableCommand))]
-    private string _releasePath = string.Empty;
+    /// <summary>The folder whose contents are packaged.</summary>
+    public string ReleasePath
+    {
+        get;
+        set
+        {
+            if (SetProperty(ref field, value))
+            {
+                OnPropertyChanged(nameof(CanApply));
+                OnPropertyChanged(nameof(ExecutableRelativePath));
+                OnPropertyChanged(nameof(ExecutableError));
+                OnPropertyChanged(nameof(HasExecutableError));
+                BrowseIconCommand.NotifyCanExecuteChanged();
+                BrowseExecutableCommand.NotifyCanExecuteChanged();
+            }
+        }
+    } = string.Empty;
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CanApply))]
-    private string _outputPath = string.Empty;
+    /// <summary>The folder the MSI is written to.</summary>
+    public string OutputPath
+    {
+        get;
+        set
+        {
+            if (SetProperty(ref field, value))
+            {
+                OnPropertyChanged(nameof(CanApply));
+            }
+        }
+    } = string.Empty;
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CanApply))]
-    private string _iconPath = string.Empty;
+    /// <summary>The icon of the product and of both shortcuts.</summary>
+    public string IconPath
+    {
+        get;
+        set
+        {
+            if (SetProperty(ref field, value))
+            {
+                OnPropertyChanged(nameof(CanApply));
+            }
+        }
+    } = string.Empty;
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CanApply))]
-    [NotifyPropertyChangedFor(nameof(ExecutableRelativePath))]
-    [NotifyPropertyChangedFor(nameof(ExecutableError))]
-    [NotifyPropertyChangedFor(nameof(HasExecutableError))]
-    private string _executablePath = string.Empty;
+    /// <summary>The executable both shortcuts start.</summary>
+    public string ExecutablePath
+    {
+        get;
+        set
+        {
+            if (SetProperty(ref field, value))
+            {
+                OnPropertyChanged(nameof(CanApply));
+                OnPropertyChanged(nameof(ExecutableRelativePath));
+                OnPropertyChanged(nameof(ExecutableError));
+                OnPropertyChanged(nameof(HasExecutableError));
+            }
+        }
+    } = string.Empty;
 
-    /// <summary>Creates the form over the picker its four browse buttons drive.</summary>
-    /// <param name="pathPicker">Answers the release-folder, output-folder, icon and executable questions.</param>
-    /// <exception cref="ArgumentNullException"><paramref name="pathPicker"/> is <see langword="null"/>.</exception>
-    public QuickStartViewModel(IPathPickerService pathPicker)
-        => _pathPicker = pathPicker ?? throw new ArgumentNullException(nameof(pathPicker));
+    /// <summary>Picks <see cref="ReleasePath"/>.</summary>
+    public AsyncRelayCommand BrowseReleasePathCommand { get; }
+
+    /// <summary>Picks <see cref="OutputPath"/>.</summary>
+    public AsyncRelayCommand BrowseOutputPathCommand { get; }
+
+    /// <summary>Picks <see cref="IconPath"/>, starting at the release folder.</summary>
+    public AsyncRelayCommand BrowseIconCommand { get; }
+
+    /// <summary>Picks <see cref="ExecutablePath"/>, starting at the release folder.</summary>
+    public AsyncRelayCommand BrowseExecutableCommand { get; }
 
     /// <summary>
     /// <see cref="ExecutablePath"/> expressed relative to <see cref="ReleasePath"/>, or
@@ -159,8 +249,8 @@ public sealed partial class QuickStartViewModel : ObservableObject
 
     /// <summary>
     /// The problem with the MSI file name, or <see langword="null"/> while there is none. These are the
-    /// validator's own two rules on <c>output.msiFilename</c> — both are string rules, so the dialog can
-    /// apply them without touching the disk. Blank is not reported, for the same reason as
+    /// validator's own two rules on <c>output.msiFilename</c>, <see cref="MsiFileNameRules"/> — both are
+    /// string rules, so the dialog can apply them without touching the disk. Blank is not reported, for the same reason as
     /// <see cref="ExecutableError"/>.
     /// </summary>
     public string? MsiFilenameError
@@ -174,12 +264,12 @@ public sealed partial class QuickStartViewModel : ObservableObject
                 return null;
             }
 
-            if (filename.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
+            if (MsiFileNameRules.HasInvalidCharacter(filename))
             {
                 return MsiFilenameInvalidCharactersMessage;
             }
 
-            return filename.EndsWith(MsiExtension, StringComparison.OrdinalIgnoreCase)
+            return MsiFileNameRules.HasMsiExtension(filename)
                 ? MsiFilenameExtensionMessage
                 : null;
         }
@@ -220,10 +310,6 @@ public sealed partial class QuickStartViewModel : ObservableObject
         IconPath.Trim(),
         ExecutableRelativePath ?? string.Empty);
 
-    partial void OnAppNameChanged(string value) => FollowDerivedMsiFilename();
-
-    partial void OnVersionChanged(string value) => FollowDerivedMsiFilename();
-
     // The field follows the derivation only while it still shows what the derivation last produced (or
     // nothing at all): that is the whole difference between "not edited yet" and "edited by hand", and it
     // needs no flag to keep in sync with what the user does.
@@ -240,11 +326,9 @@ public sealed partial class QuickStartViewModel : ObservableObject
         _derivedMsiFilename = derived;
     }
 
-    [RelayCommand]
-    private async Task BrowseReleasePathAsync()
+    private async Task OnBrowseReleasePathAsync()
     {
-        if (await _pathPicker.PickFolderAsync("Select the folder to package", ReleasePath)
-                .ConfigureAwait(true) is { } path)
+        if (await _pathPicker.PickFolderAsync("Select the folder to package", ReleasePath) is { } path)
         {
             ReleasePath = path;
         }
@@ -252,29 +336,25 @@ public sealed partial class QuickStartViewModel : ObservableObject
 
     // Ungated, unlike the two below: the output folder is asked for in its own right, so there is
     // nothing to know before opening the picker at whatever has been typed so far.
-    [RelayCommand]
-    private async Task BrowseOutputPathAsync()
+    private async Task OnBrowseOutputPathAsync()
     {
-        if (await _pathPicker.PickFolderAsync("Select the folder the .msi is written to", OutputPath)
-                .ConfigureAwait(true) is { } path)
+        if (await _pathPicker.PickFolderAsync("Select the folder the .msi is written to", OutputPath) is { } path)
         {
             OutputPath = path;
         }
     }
 
-    [RelayCommand(CanExecute = nameof(HasReleasePath))]
-    private async Task BrowseIconAsync()
+    private async Task OnBrowseIconAsync()
     {
-        if (await _pathPicker.PickIconAsync(ReleasePath).ConfigureAwait(true) is { } path)
+        if (await _pathPicker.PickIconAsync(ReleasePath) is { } path)
         {
             IconPath = path;
         }
     }
 
-    [RelayCommand(CanExecute = nameof(HasReleasePath))]
-    private async Task BrowseExecutableAsync()
+    private async Task OnBrowseExecutableAsync()
     {
-        if (await _pathPicker.PickExecutableAsync(ReleasePath).ConfigureAwait(true) is { } path)
+        if (await _pathPicker.PickExecutableAsync(ReleasePath) is { } path)
         {
             ExecutablePath = path;
         }
@@ -304,8 +384,8 @@ public sealed partial class QuickStartViewModel : ObservableObject
         string suffix = ToFilenameSegment(version);
         string filename = suffix.Length == 0 ? name : name + MsiFilenameSeparator + suffix;
 
-        return filename.EndsWith(MsiExtension, StringComparison.OrdinalIgnoreCase)
-            ? filename[..^MsiExtension.Length]
+        return MsiFileNameRules.HasMsiExtension(filename)
+            ? filename[..^MsiFileNameRules.Extension.Length]
             : filename;
     }
 
@@ -314,7 +394,6 @@ public sealed partial class QuickStartViewModel : ObservableObject
     // leading and trailing whitespace simply goes.
     private static string ToFilenameSegment(string text)
     {
-        char[] invalid = Path.GetInvalidFileNameChars();
         var builder = new StringBuilder(text.Length);
         bool separatorPending = false;
 
@@ -324,7 +403,7 @@ public sealed partial class QuickStartViewModel : ObservableObject
             {
                 separatorPending = builder.Length > 0;
             }
-            else if (Array.IndexOf(invalid, character) < 0)
+            else if (!MsiFileNameRules.IsInvalidCharacter(character))
             {
                 if (separatorPending)
                 {

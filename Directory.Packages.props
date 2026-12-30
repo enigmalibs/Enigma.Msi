@@ -9,12 +9,11 @@
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
   </PropertyGroup>
 
-  <!-- Core library (Enigma.Msi). System.Text.Json is the model's serializer, pinned here ahead of
-       PHASE02 which introduces it; it is framework-provided on net10.0, so the library references it
-       only under netstandard2.0. PolySharp and System.Buffers are the netstandard2.0-support pair
+  <!-- Core library (Enigma.Msi). System.Text.Json is the model's serializer; it is framework-provided
+       on net10.0, so the library references it only under netstandard2.0. PolySharp and System.Buffers are the netstandard2.0-support pair
        backing the conditional PackageReferences in src/Enigma.Msi/Enigma.Msi.csproj. -->
   <ItemGroup>
-    <PackageVersion Include="System.Text.Json" Version="10.0.14" />
+    <PackageVersion Include="System.Text.Json" Version="10.0.16" />
     <PackageVersion Include="System.Buffers" Version="4.6.1" />
     <PackageVersion Include="PolySharp" Version="1.16.0" />
   </ItemGroup>
@@ -52,13 +51,13 @@
     <PackageVersion Include="NLog.Extensions.Logging" Version="6.2.2" />
   </ItemGroup>
 
-  <!-- Tests (MTP-native: xunit.v3 only; coverlet.collector for coverage). No Microsoft.NET.Test.Sdk.
-       coverlet.collector ships build assets for net8.0+ only, so the net472 worker suite deliberately
-       omits it (see tests/Enigma.Msi.Worker.UnitTests). NSubstitute is used by the Desktop suite
-       alone — the library and worker suites are substitute-free by design. -->
+  <!-- Tests (MTP-native: xunit.v3, with Microsoft.Testing.Extensions.CodeCoverage for coverage). No
+       Microsoft.NET.Test.Sdk and no coverlet.collector: both are VSTest parts, which MTP v2 does not
+       host — the collector would restore, build and collect nothing. NSubstitute is used by the Desktop
+       suite alone — the library and worker suites are substitute-free by design. -->
   <ItemGroup>
     <PackageVersion Include="xunit.v3" Version="4.0.2" />
-    <PackageVersion Include="coverlet.collector" Version="10.1.0" />
+    <PackageVersion Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" />
     <PackageVersion Include="NSubstitute" Version="6.2.0" />
   </ItemGroup>
 

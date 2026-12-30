@@ -13,11 +13,11 @@
          binds against, which on .NET Framework needs binding redirects in the .exe.config. -->
     <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
     <GenerateBindingRedirectsOutputType>true</GenerateBindingRedirectsOutputType>
-    <!-- bin/$(Configuration)/net472/ is a contract, not an implementation detail: both
-         build/CopyWorkerOutput.targets and the library's PackEnigmaMsiWorkerPayload target glob that
-         exact path. A host that publishes RID-specifically (the Desktop app's release payload is
-         `dotnet publish -r win-x64`) flows its RuntimeIdentifier down here, which would otherwise
-         append it to the output path and leave both of them globbing an empty directory. Undefining
+    <!-- bin/$(Configuration)/net472/ is a contract, not an implementation detail:
+         build/CopyWorkerOutput.targets globs that exact path. A host that publishes RID-specifically
+         (the Desktop app's release payload is `dotnet publish -r win-x64`) flows its RuntimeIdentifier
+         down here, which would otherwise append it to the output path and leave the glob an empty
+         directory. Undefining
          the property on the reference is not an alternative: NuGet's restore graph walk ignores
          UndefineProperties, so restore would resolve win-x64 while the build fell back to this
          project's own inferred win-x86, failing with NETSDK1047. -->
@@ -32,6 +32,8 @@
     <!-- The same MsiPackage model assembly modern consumers use, via its netstandard2.0 target —
          this is what keeps the model single-sourced instead of mirrored into worker-side DTOs. -->
     <ProjectReference Include="../Enigma.Msi/Enigma.Msi.csproj" />
+    <!-- Internal to the library, and no part of its public surface: the source is shared instead. -->
+    <Compile Include="../Enigma.Msi/Build/FileAccessFailure.cs" Link="FileAccessFailure.cs" />
   </ItemGroup>
   <!--
     WixSharp packages the managed UI's custom action from a ".wixsharp" folder beside its client assembly

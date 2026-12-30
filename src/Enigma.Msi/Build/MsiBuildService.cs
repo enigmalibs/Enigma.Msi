@@ -42,7 +42,7 @@ public sealed class MsiBuildService : IMsiBuildService
     private static readonly TimeSpan WixProbeTimeout = TimeSpan.FromSeconds(30);
 
     private readonly MsiBuildServiceOptions _options;
-    private readonly IMsiPackageValidator _validator = new MsiPackageValidator();
+    private readonly IMsiPackageValidator _validator;
 
     /// <summary>Creates the service.</summary>
     /// <param name="options">
@@ -50,8 +50,15 @@ public sealed class MsiBuildService : IMsiBuildService
     /// worker is discovered beside the host application and the WiX CLI is resolved through
     /// <c>PATH</c>.
     /// </param>
-    public MsiBuildService(MsiBuildServiceOptions? options = null)
-        => _options = options ?? new MsiBuildServiceOptions();
+    /// <param name="validator">
+    /// Decides whether a package is built at all. When <see langword="null"/>, a
+    /// <see cref="MsiPackageValidator"/>. The worker applies its own rules whatever this one answers.
+    /// </param>
+    public MsiBuildService(MsiBuildServiceOptions? options = null, IMsiPackageValidator? validator = null)
+    {
+        _options = options ?? new MsiBuildServiceOptions();
+        _validator = validator ?? new MsiPackageValidator();
+    }
 
     /// <summary>
     /// Where the worker is discovered when <see cref="MsiBuildServiceOptions.WorkerPath"/> is not set:
@@ -124,24 +131,31 @@ public sealed class MsiBuildService : IMsiBuildService
             Path.GetTempPath(),
             "enigma-msi-" + Guid.NewGuid().ToString("N"));
 
-        Directory.CreateDirectory(workingDirectory);
+        string request = MsiPackageJson.Serialize(package);
 
         try
         {
             string requestPath = Path.Combine(workingDirectory, RequestFileName);
             string resultPath = Path.Combine(workingDirectory, ResultFileName);
 
-            File.WriteAllText(requestPath, MsiPackageJson.Serialize(package));
+            try
+            {
+                Directory.CreateDirectory(workingDirectory);
+                File.WriteAllText(requestPath, request);
+            }
+            catch (Exception ex) when (FileAccessFailure.Matches(ex))
+            {
+                return MsiBuildResult.Failed(
+                    $"The build's temporary folder '{workingDirectory}' could not be written: {ex.Message}");
+            }
 
-            int exitCode = await RunWorkerAsync(
+            return await RunWorkerAsync(
                 workerPath,
                 workingDirectory,
                 requestPath,
                 resultPath,
                 log,
                 cancellationToken).ConfigureAwait(false);
-
-            return ReadResult(resultPath, exitCode);
         }
         finally
         {
@@ -169,21 +183,22 @@ public sealed class MsiBuildService : IMsiBuildService
     /// </summary>
     private string DescribeMissingWorker()
         => string.IsNullOrWhiteSpace(_options.WorkerPath)
-            ? $"The MSI worker was not found at '{DefaultWorkerPath}'. It ships beside the application "
-              + $"in a '{MsiBuildServiceOptions.WorkerFolderName}' folder — the Enigma.Msi package copies it "
-              + "there automatically; otherwise set MsiBuildServiceOptions.WorkerPath."
+            ? $"The MSI worker was not found at '{DefaultWorkerPath}'. It belongs in a "
+              + $"'{MsiBuildServiceOptions.WorkerFolderName}' folder beside the application, where the hosting "
+              + "project's import of build/CopyWorkerOutput.targets puts it; otherwise set "
+              + "MsiBuildServiceOptions.WorkerPath."
             : $"The MSI worker was not found at the configured path '{_options.WorkerPath}' "
               + "(MsiBuildServiceOptions.WorkerPath).";
 
     /// <summary>
     /// Runs the worker to completion, forwarding every line it writes to <paramref name="log"/>.
     /// </summary>
-    /// <returns>The worker's exit code.</returns>
+    /// <returns>What the worker reported, or why it could not be run or understood.</returns>
     /// <exception cref="OperationCanceledException">
     /// <paramref name="cancellationToken"/> was signalled; the worker's process tree has been
     /// terminated.
     /// </exception>
-    private static async Task<int> RunWorkerAsync(
+    private static async Task<MsiBuildResult> RunWorkerAsync(
         string workerPath,
         string workingDirectory,
         string requestPath,
@@ -214,7 +229,17 @@ public sealed class MsiBuildService : IMsiBuildService
         process.OutputDataReceived += (_, e) => Forward(e.Data, log, standardOutputClosed);
         process.ErrorDataReceived += (_, e) => Forward(e.Data, log, standardErrorClosed);
 
-        process.Start();
+        try
+        {
+            process.Start();
+        }
+        catch (Win32Exception ex)
+        {
+            // The file is there but the system will not run it: blocked, not executable, or damaged. That is
+            // the machine's state, like a missing worker, and not a defect.
+            return MsiBuildResult.Failed($"The MSI worker '{workerPath}' could not be started: {ex.Message}");
+        }
+
         process.BeginOutputReadLine();
         process.BeginErrorReadLine();
 
@@ -228,7 +253,7 @@ public sealed class MsiBuildService : IMsiBuildService
 
             cancellationToken.ThrowIfCancellationRequested();
 
-            return exitCode;
+            return ReadResult(resultPath, exitCode);
         }
     }
 
@@ -268,7 +293,7 @@ public sealed class MsiBuildService : IMsiBuildService
         {
             json = File.ReadAllText(resultPath);
         }
-        catch (Exception ex) when (IsFileAccessFailure(ex))
+        catch (Exception ex) when (FileAccessFailure.Matches(ex))
         {
             return MsiBuildResult.Failed($"The worker's result file could not be read: {ex.Message}");
         }
@@ -327,6 +352,15 @@ public sealed class MsiBuildService : IMsiBuildService
             if (await Task.WhenAny(exited.Task, Task.Delay(WixProbeTimeout, timeout.Token)).ConfigureAwait(false) != exited.Task)
             {
                 KillProcessTree(process);
+
+                // Nobody waits for the reads any more, and a grandchild can hold the pipes open for as long as
+                // it lives. If one faults, whenever that is, it must not surface as an unobserved exception.
+                _ = Task.WhenAll(outputTask, errorTask).ContinueWith(
+                    static reads => _ = reads.Exception,
+                    CancellationToken.None,
+                    TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously,
+                    TaskScheduler.Default);
+
                 return null;
             }
 
@@ -390,15 +424,8 @@ public sealed class MsiBuildService : IMsiBuildService
         {
             Directory.Delete(path, recursive: true);
         }
-        catch (Exception ex) when (IsFileAccessFailure(ex))
+        catch (Exception ex) when (FileAccessFailure.Matches(ex))
         {
         }
     }
-
-    /// <summary>
-    /// Whether <paramref name="exception"/> is one of the ways a file path can fail to be read, written
-    /// or removed — as opposed to a defect, which must reach the caller.
-    /// </summary>
-    private static bool IsFileAccessFailure(Exception exception)
-        => exception is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException;
 }

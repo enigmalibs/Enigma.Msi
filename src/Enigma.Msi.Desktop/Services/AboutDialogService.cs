@@ -55,7 +55,6 @@ public sealed class AboutDialogService : IAboutDialogService
                 dialog.DialogMaxWidth = DefaultMaxWidth;
                 dialog.DialogMinHeight = 0d;
                 dialog.DialogMaxHeight = double.PositiveInfinity;
-            })
-            .ConfigureAwait(true);
+            });
     }
 }

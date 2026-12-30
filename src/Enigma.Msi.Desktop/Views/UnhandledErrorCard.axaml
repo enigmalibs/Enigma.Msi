@@ -52,7 +52,7 @@
                  MaxHeight="220"
                  MaxWidth="560"
                  FontSize="12"
-                 FontFamily="Consolas, Menlo, monospace"
+                 FontFamily="{StaticResource MonospaceFont}"
                  ScrollViewer.HorizontalScrollBarVisibility="Auto"
                  ScrollViewer.VerticalScrollBarVisibility="Auto"
                  AutomationProperties.Name="The details of the error" />
@@ -61,7 +61,7 @@
                 Click="OnCopyDetailsClick"
                 ToolTip.Tip="Copy the details, to paste them into a bug report"
                 AutomationProperties.Name="Copy details">
-          <TextBlock Text="Copy details" />
+          <TextBlock Name="CopyDetailsLabel" Text="Copy details" />
         </Button>
       </StackPanel>
     </Expander>

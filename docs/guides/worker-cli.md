@@ -54,7 +54,7 @@ The exit codes are a contract; CI can branch on them.
 |---|---|---|
 | `0` | The MSI was produced. | — |
 | `1` | The input was well-formed, but the operation failed. | The package failed validation, or the MSI build itself failed. |
-| `2` | Bad arguments, unreadable input, or an unexpected error. | A typo in an option, a missing profile file, a profile that is not valid JSON. |
+| `2` | Bad arguments, unreadable input, or an unexpected error. | A typo in an option, a missing profile file, a profile that is not valid JSON, a defect in the worker. |
 
 The `1` / `2` split is what makes the codes useful: `1` means "your package or your toolchain has a
 problem the log describes", `2` means "the worker was never given something it could act on". A WiX
@@ -82,7 +82,7 @@ Validation violations are rendered as `path: message`, with the path in the prof
 a message points straight at the member of the `.msipkg.json` file that produced it. A build failure
 instead reports one line per exception in the chain (`ExceptionType: message`), because WixSharp likes to
 wrap the actionable message — a missing `wix` CLI, a WiX authoring error — inside a generic outer
-exception.
+exception. The whole exception, stack trace included, comes before that summary.
 
 A usage error prints the reason and the usage text to stderr and exits `2`.
 
@@ -185,4 +185,4 @@ fi
   cancellation; a shell that kills only the worker can leave `wix` processes behind. In CI, cancel the job
   rather than the process.
 - **Exit `2` never means "the package is bad".** If you see it on a profile that used to build, suspect
-  the invocation or the file, not the model.
+  the invocation or the file, not the model — or, when stderr carries a stack trace, the worker itself.

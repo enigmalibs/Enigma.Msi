@@ -34,6 +34,9 @@ internal sealed class FakeBuildService : IMsiBuildService
     /// </summary>
     public bool WaitForCancellation { get; set; }
 
+    /// <summary>When set, the build throws it — a defect in the build client, since it reports the rest.</summary>
+    public Exception? Failure { get; set; }
+
     /// <summary>Completes as soon as a build has started and reported its lines.</summary>
     public TaskCompletionSource BuildStarted { get; } = new();
 
@@ -68,6 +71,6 @@ internal sealed class FakeBuildService : IMsiBuildService
             await Task.Delay(Timeout.Infinite, cancellationToken).ConfigureAwait(false);
         }
 
-        return Result;
+        return Failure is null ? Result : throw Failure;
     }
 }

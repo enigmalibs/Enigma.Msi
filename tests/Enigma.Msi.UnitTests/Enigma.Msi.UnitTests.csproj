@@ -8,7 +8,7 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="xunit.v3" />
-    <PackageReference Include="coverlet.collector" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/Enigma.Msi/Enigma.Msi.csproj" />
@@ -19,9 +19,9 @@
                       UndefineProperties="TargetFramework" />
   </ItemGroup>
   <!-- The build client's own copy target, put to work: it places the stub worker in a folder beside the
-       test output exactly as it will place the real worker beside the Desktop app, so the mechanism
-       PHASE05 depends on is exercised by every build rather than only by inspection. A folder name of
-       its own keeps it distinguishable from a real deployed worker. -->
+       test output exactly as it places the real worker beside the Desktop app, so the mechanism the app
+       depends on is exercised by every build of this suite too. A folder name of its own keeps it
+       distinguishable from a real deployed worker. -->
   <PropertyGroup>
     <EnigmaMsiWorkerSourceDir>$(MSBuildThisFileDirectory)../Enigma.Msi.StubWorker/bin/$(Configuration)/net10.0/</EnigmaMsiWorkerSourceDir>
     <EnigmaMsiWorkerFolderName>stub-worker</EnigmaMsiWorkerFolderName>

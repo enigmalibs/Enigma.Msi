@@ -14,6 +14,38 @@ The sections below are the record of each release as it was made, and are not re
 describe the library as a NuGet package, which it no longer is — and, as it turned out, never was, since
 no version of it was ever pushed to a feed.
 
+## (unreleased) — Enigma.Msi.Desktop
+
+### Fixed
+
+- **The installed app writes its log.** It went beside the executable, where a standard user cannot create a
+  file under Program Files, so nothing was recorded. It is now written to
+  `%LOCALAPPDATA%\Enigma.Msi\logs` (`~/.local/share/Enigma.Msi/logs` on Linux), and its size is limited.
+- **Build and Validate are available again at once.** Both stayed disabled until the notification with
+  their outcome was closed.
+- **A profile that cannot be opened or saved is explained in plain words**, not with the system's or the JSON
+  parser's own message. That one is in the log.
+- **A long build log no longer slows the window down.** The log pane draws only the lines in view, and a line
+  wider than the pane can be scrolled to instead of being cut off.
+- **A slow disk no longer freezes the window.** Opening and saving a profile blocked it for as long as a
+  network share or a sleeping drive took to answer.
+- **Opening a damaged profile leaves the form alone.** A profile with a `null` section, such as
+  `"install": null`, ended in the unexpected-error dialog with half of it loaded over the open package, and
+  the next *Save* could write that mix to the open file. It is now refused with *Could not open the
+  profile*.
+- **A build that cannot start says why.** When the temporary folder could not be written, or Windows refused
+  to start the worker, the app showed the unexpected-error dialog. Both are now reported as a failed build,
+  in the log and in the notification.
+- **Copying the details of an error no longer causes a second one.** When another program holds the clipboard,
+  the *Copy details* button says that it could not copy.
+- **The MSI file name is checked by Windows' rules on Linux too.** *Validate* and the quick start accepted
+  names such as `sub\Widget` or `a:b` there, and the profile failed only when it was built on Windows.
+
+### Security
+
+- System.Text.Json is updated to 10.0.16, which fixes two denial-of-service vulnerabilities
+  (CVE-2026-128145 and CVE-2026-136570). The worker beside the app reads profiles with it.
+
 ## 1.9.0 — Enigma.Msi.Desktop
 
 An **application-only release** with a larger icon. **The library remains at 1.0.0 and is not

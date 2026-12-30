@@ -27,18 +27,23 @@ public sealed class UnhandledErrorReporterTests
 
     public UnhandledErrorReporterTests() => _dialog.ShowAsync(Arg.Any<UnhandledErrorBatch>()).Returns(Task.CompletedTask);
 
-    [Fact]
-    public void AnError_IsLoggedAsAnError_WithTheExceptionAndItsSource()
+    [Theory]
+    [InlineData(UnhandledErrorSource.Dispatcher, LogLevel.Error)]
+    [InlineData(UnhandledErrorSource.UnobservedTask, LogLevel.Error)]
+    [InlineData(UnhandledErrorSource.AppDomain, LogLevel.Critical)]
+    public void AnError_IsLoggedWithTheExceptionAndItsSource_AndAsCriticalWhenItEndsTheProcess(
+        UnhandledErrorSource source,
+        LogLevel expected)
     {
         UnhandledErrorReporter reporter = CreateReporter();
         Exception error = new IOException("The disk is full.");
 
-        reporter.Report(error, UnhandledErrorSource.Dispatcher);
+        reporter.Report(error, source);
 
         (LogLevel level, Exception? logged, string message) = Assert.Single(_logger.Entries);
-        Assert.Equal(LogLevel.Error, level);
+        Assert.Equal(expected, level);
         Assert.Same(error, logged);
-        Assert.Contains("Dispatcher", message, StringComparison.Ordinal);
+        Assert.Contains(source.ToString(), message, StringComparison.Ordinal);
     }
 
     [Fact]
