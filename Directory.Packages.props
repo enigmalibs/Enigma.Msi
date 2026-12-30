@@ -15,7 +15,7 @@
   <ItemGroup>
     <PackageVersion Include="System.Text.Json" Version="10.0.16" />
     <PackageVersion Include="System.Buffers" Version="4.6.1" />
-    <PackageVersion Include="PolySharp" Version="1.16.0" />
+    <PackageVersion Include="PolySharp" Version="1.17.1" />
   </ItemGroup>
 
   <!-- Worker (Enigma.Msi.Worker, net472). WixSharp_wix4 is the metapackage that brings in the actual
@@ -46,9 +46,9 @@
     <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     <PackageVersion Include="Enigma.Avalonia.Desktop" Version="1.3.0" />
     <PackageVersion Include="Enigma.Icons.Avalonia" Version="1.0.0" />
-    <PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.14" />
+    <PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.16" />
     <PackageVersion Include="NLog" Version="6.2.2" />
-    <PackageVersion Include="NLog.Extensions.Logging" Version="6.2.2" />
+    <PackageVersion Include="NLog.Extensions.Logging" Version="6.3.0" />
   </ItemGroup>
 
   <!-- Tests (MTP-native: xunit.v3, with Microsoft.Testing.Extensions.CodeCoverage for coverage). No
@@ -56,7 +56,7 @@
        host — the collector would restore, build and collect nothing. NSubstitute is used by the Desktop
        suite alone — the library and worker suites are substitute-free by design. -->
   <ItemGroup>
-    <PackageVersion Include="xunit.v3" Version="4.0.2" />
+    <PackageVersion Include="xunit.v3" Version="4.0.4" />
     <PackageVersion Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" />
     <PackageVersion Include="NSubstitute" Version="6.2.0" />
   </ItemGroup>
