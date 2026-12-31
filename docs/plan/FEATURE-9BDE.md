@@ -93,7 +93,7 @@ Microsoft.Testing.Extensions.CodeCoverage 18.12.0, NSubstitute 6.2.0.
 
 ## PHASE02 — Microsoft packages 11.0.1
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-9bde-phase02-microsoft-11`
 
 1. Microsoft.Extensions.Hosting and System.Text.Json at 11.0.1.

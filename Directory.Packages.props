@@ -10,10 +10,13 @@
   </PropertyGroup>
 
   <!-- Core library (Enigma.Msi). System.Text.Json is the model's serializer; it is framework-provided
-       on net10.0, so the library references it only under netstandard2.0. PolySharp and System.Buffers are the netstandard2.0-support pair
-       backing the conditional PackageReferences in src/Enigma.Msi/Enigma.Msi.csproj. -->
+       on net10.0, so the library references it only under netstandard2.0. The desktop app runs on this
+       version all the same: Microsoft.Extensions.Hosting 11 brings it along, ahead of the net10.0 runtime's
+       own. Bump the two together, so that the app and the worker keep the same serializer. PolySharp and
+       System.Buffers are the netstandard2.0-support pair backing the conditional PackageReferences in
+       src/Enigma.Msi/Enigma.Msi.csproj. -->
   <ItemGroup>
-    <PackageVersion Include="System.Text.Json" Version="10.0.16" />
+    <PackageVersion Include="System.Text.Json" Version="11.0.1" />
     <PackageVersion Include="System.Buffers" Version="4.6.1" />
     <PackageVersion Include="PolySharp" Version="1.17.1" />
   </ItemGroup>
@@ -46,7 +49,7 @@
     <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     <PackageVersion Include="Enigma.Avalonia.Desktop" Version="1.4.0" />
     <PackageVersion Include="Enigma.Icons.Avalonia" Version="1.1.1" />
-    <PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.Hosting" Version="11.0.1" />
     <PackageVersion Include="NLog" Version="6.2.2" />
     <PackageVersion Include="NLog.Extensions.Logging" Version="6.3.0" />
   </ItemGroup>

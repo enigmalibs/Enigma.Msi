@@ -87,6 +87,6 @@ Single registry of all tracked work items. Details live in `docs/plan/<ID>.md`; 
 | FEATURE-CEED     | Desktop app 1.10.0 release                                  | DONE        | docs/plan/FEATURE-CEED.md     |
 | FEATURE-9BDE     | Every NuGet package at its latest                           | IN PROGRESS | docs/plan/FEATURE-9BDE.md     |
 | - PHASE01        | Avalonia 12.2.2 and the Enigma UI set                       | DONE        | (in FEATURE-9BDE.md)          |
-| - PHASE02        | Microsoft packages 11.0.1                                   | TODO        | (in FEATURE-9BDE.md)          |
+| - PHASE02        | Microsoft packages 11.0.1                                   | DONE        | (in FEATURE-9BDE.md)          |
 | - PHASE03        | WixSharp 2.15.1                                             | TODO        | (in FEATURE-9BDE.md)          |
 | FEATURE-6B11     | Desktop app 1.11.0 release                                  | TODO        | docs/plan/FEATURE-6B11.md     |
