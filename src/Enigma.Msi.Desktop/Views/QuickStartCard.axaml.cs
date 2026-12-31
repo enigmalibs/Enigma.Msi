@@ -19,11 +19,11 @@ public partial class QuickStartCard : UserControl
     {
         base.OnAttachedToVisualTree(e);
 
-        // Not cosmetic: the dialog's Escape handling only fires while focus is inside it, and nothing
-        // focuses dialog content on open — so without this, Escape would silently do nothing. Posted
-        // rather than called inline, because at attach time the dialog is not on screen yet and focusing
-        // an invisible element does nothing. The first field is the one to land on: it is also where
-        // typing starts.
+        // Not cosmetic: the dialog's Escape handling only fires while focus is inside it, and
+        // QuickStartDialogService turns the dialog's own focus off — so without this, Escape would silently
+        // do nothing. Posted rather than called inline, because at attach time the dialog is not on screen
+        // yet and focusing an invisible element does nothing. The first field is the one to land on: it is
+        // where typing starts.
         Dispatcher.UIThread.Post(() => { _ = AppNameEditor.Focus(); }, DispatcherPriority.Input);
     }
 }

@@ -263,6 +263,11 @@ turns it into an `.msi`. A companion Avalonia desktop app drives the same model 
 > on gating the next dialog's button — and `ShowAsync` does **not** reset the six `Dialog*` size
 > properties, so every dialog states its own size rather than inheriting the last one's. The host also
 > does not expose its `Title` to UI Automation: assert on the content or a button name instead.
+>
+> **A dialog focuses its main button when it opens** (`ContentDialog.FocusMainButton`, since
+> `Enigma.Avalonia.Desktop` 1.4.0): the one `DefaultButton` names, or else the first one that can be pressed. A
+> dialog whose content takes the focus itself turns that off, as the quick start does, or the focus passes
+> through *Cancel* first.
 
 ## Architecture
 
@@ -375,12 +380,12 @@ with a `PackEnigmaMsiWorkerPayload` target that built the worker through the `MS
   project mirrors that TFM. This is a documented deviation from the house `net10.0` app default.
 - **`src/Enigma.Msi.Desktop`** is `net10.0` `WinExe` (Avalonia; plain TFM, no `-windows` suffix — the
   app's Windows-only nature comes from what it drives, not from its TFM). Its UI stack is a **coupled
-  set** pinned together: Avalonia **12.1.4** (+ `.Desktop`, `.Themes.Fluent`, `.Fonts.Inter`, and the
-  test-side `.Headless`), `Enigma.Avalonia.Desktop` **1.3.0** and `Enigma.Icons.Avalonia` **1.0.0** —
-  the latter two are built against Avalonia 12.1.x (1.3.0's nuspec pins 12.1.4), so bump the whole set or
-  none of it. The headless package is pinned in the *same* `ItemGroup` as the rest for that reason,
+  set** pinned together: Avalonia **12.2.2** (+ `.Desktop`, `.Themes.Fluent`, `.Fonts.Inter`, and the
+  test-side `.Headless`), `Enigma.Avalonia.Desktop` **1.4.0** and `Enigma.Icons.Avalonia` **1.1.1** —
+  the latter two are built on Avalonia 12.1.x and need at least 12.1.4, and 1.4.0's release notes say that its
+  suite passes on 12.2.2. Bump the whole set or none of it. The headless package is pinned in the *same* `ItemGroup` as the rest for that reason,
   though only the desktop test suite consumes it. `Avalonia.Headless.XUnit` is deliberately **not** used:
-  its 12.1.x build is compiled against xunit.v3 3.x and fails test discovery under 4.x. `AvaloniaUI.DiagnosticsSupport` is
+  its 12.2.x build is still compiled against xunit.v3 3.x and fails test discovery under 4.x. `AvaloniaUI.DiagnosticsSupport` is
   Debug-only via a conditional `IncludeAssets`/`PrivateAssets`. Beware two API details:
   `Enigma.Avalonia.Desktop`'s editors derive from `TextBox`, whose `Watermark` Avalonia 12 obsoletes —
   use `PlaceholderText`, or the XAML compiler's `AVLN5001` fails the zero-warnings build; and its picker

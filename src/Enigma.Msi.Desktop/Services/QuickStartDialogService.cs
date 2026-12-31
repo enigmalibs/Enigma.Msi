@@ -61,6 +61,11 @@ public sealed class QuickStartDialogService : IQuickStartDialogService
                     dialog.PrimaryButtonText = "Apply";
                     dialog.CloseButtonText = "Cancel";
                     dialog.DefaultButton = DefaultButton.Primary;
+
+                    // The card focuses its first field. Left on, the dialog would focus a button before that,
+                    // and on an empty form the first one it can press is Cancel. The service puts the
+                    // host's own value back for the next dialog.
+                    dialog.FocusMainButton = false;
                     dialog.IconData = TitleIcon;
 
                     // Apply stays disabled until the eight answers add up. Bound rather than assigned,

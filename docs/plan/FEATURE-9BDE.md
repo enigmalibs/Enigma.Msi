@@ -1,6 +1,6 @@
 # FEATURE-9BDE — Every NuGet package at its latest
 
-**Status:** TODO
+**Status:** IN PROGRESS
 **Type:** FEATURE
 **Branch:** one per phase, see below
 **Run:** feature/2026-12-31-latest-packages-release
@@ -67,7 +67,7 @@ Microsoft.Testing.Extensions.CodeCoverage 18.12.0, NSubstitute 6.2.0.
 
 ## PHASE01 — Avalonia 12.2.2 and the Enigma UI set
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-9bde-phase01-avalonia-set`
 
 1. `Directory.Packages.props`: the five Avalonia packages at 12.2.2, Enigma.Avalonia.Desktop 1.4.0,
