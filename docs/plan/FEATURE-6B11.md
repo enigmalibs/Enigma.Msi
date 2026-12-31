@@ -1,6 +1,6 @@
 # FEATURE-6B11 — Desktop app 1.11.0 release
 
-**Status:** TODO
+**Status:** DONE
 **Type:** FEATURE
 **Branch:** `feature/feature-6b11-release-1-11-0`
 **Run:** feature/2026-12-31-latest-packages-release
