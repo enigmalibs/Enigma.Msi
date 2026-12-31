@@ -85,3 +85,8 @@ Single registry of all tracked work items. Details live in `docs/plan/<ID>.md`; 
 | CODE-REVIEW-3185 | [Low] Cache the package validity                            | DONE   | docs/plan/CODE-REVIEW-3185.md |
 | BUG-FF66         | System.Text.Json security patch                             | DONE   | docs/plan/BUG-FF66.md         |
 | FEATURE-CEED     | Desktop app 1.10.0 release                                  | DONE   | docs/plan/FEATURE-CEED.md     |
+| FEATURE-9BDE     | Every NuGet package at its latest                           | DONE   | docs/plan/FEATURE-9BDE.md     |
+| - PHASE01        | Avalonia 12.2.2 and the Enigma UI set                       | DONE   | (in FEATURE-9BDE.md)          |
+| - PHASE02        | Microsoft packages 11.0.1                                   | DONE   | (in FEATURE-9BDE.md)          |
+| - PHASE03        | WixSharp 2.15.1                                             | DONE   | (in FEATURE-9BDE.md)          |
+| FEATURE-6B11     | Desktop app 1.11.0 release                                  | DONE   | docs/plan/FEATURE-6B11.md     |

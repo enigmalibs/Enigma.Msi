@@ -20,9 +20,9 @@ namespace Enigma.Msi.Desktop.Services;
 /// </summary>
 /// <remarks>
 /// The dialog host is shared with every other question the window asks, and the build overlay is drawn
-/// above it. So the dialog waits: until the window is on screen, until no other dialog holds the host —
-/// showing would replace that dialog's content — and until no build covers it. An error while a build
-/// runs therefore shows when the build ends.
+/// above it. So the dialog waits: until the window is on screen, until no other dialog holds the host, and
+/// until no build covers it. An error while a build runs therefore shows when the build ends. The control
+/// library queues a dialog behind an open one by itself, but it knows nothing of the window and the overlay.
 /// </remarks>
 public sealed class UnhandledErrorDialogService : IUnhandledErrorDialogService
 {

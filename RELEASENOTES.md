@@ -7,12 +7,56 @@ at 1.0.0 for the first release and part from 1.1.0 onwards. Newest release first
 
 | Artifact | Current version |
 |---|---|
-| Enigma.Msi.Desktop (application, MSI) | **1.10.0** |
+| Enigma.Msi.Desktop (application, MSI) | **1.11.0** |
 | Enigma.Msi (library, in-repo) | **1.0.0** |
 
 The sections below are the record of each release as it was made, and are not rewritten: the earlier ones
 describe the library as a NuGet package, which it no longer is — and, as it turned out, never was, since
 no version of it was ever pushed to a feed.
+
+## 1.11.0 — Enigma.Msi.Desktop
+
+An **application-only release** that brings every package the app is built on to its latest version. The one
+change you can notice is that the dialogs now work from the keyboard. **The library remains at 1.0.0 and is
+not re-released.** The `.msipkg.json` format (`schemaVersion` 1) is unchanged, so profiles saved by 1.0.0 to
+1.10.0 open in 1.11.0 with no migration.
+
+### Fixed
+
+- **Enter and Escape answer the question before a package is replaced, and close the messages about a failure.**
+  Both keys were ignored, because the keyboard stayed with the window behind the dialog. These dialogs now
+  open on their main button. For the question that is *No*, so pressing Enter by mistake keeps the package.
+- **Enter closes the About dialog**, as Escape already did.
+- **The keyboard goes back where it was when a dialog closes.** After the quick start or About, nothing in the
+  window had the focus.
+
+### Upgrading from 1.10
+
+- **An Enigma Msi 1.10.0 (or 1.7.0 to 1.9.0) installed from its MSI is upgraded in place.** The upgrade code is
+  unchanged, so *Installed apps* lists one Enigma Msi, at 1.11.0, in the same folder and with the same
+  shortcuts.
+- The installer is built the same way. `packaging/windows/buildmsi.ps1` reads the version from the app's
+  `<Version>` and writes `artifacts\Enigma.Msi.1.11.0.msi`.
+
+### Compatibility
+
+- No change to the `.msipkg.json` profile format. It is still **`schemaVersion` 1**. Profiles are
+  interchangeable between 1.0.0 and 1.11.0 in **both** directions.
+- **The library's code is unchanged.** It is still 1.0.0, consumed in-repo by `ProjectReference`, and targets
+  `netstandard2.0` and `net10.0`. Its `netstandard2.0` build now references System.Text.Json 11.0.1.
+- **The worker beside the app builds MSIs with WixSharp 2.15.1.** Its code is unchanged. The app's own installer
+  is still built by the 1.7.0 copy in `packaging/windows/Enigma.Msi.Worker/`, which is never installed.
+- **Dependencies:**
+  - Avalonia, with its Desktop, Fluent theme and Inter font packages, 12.1.4 → 12.2.2;
+  - Enigma.Avalonia.Desktop 1.3.0 → 1.4.0, which no longer brings Enigma.Core and BouncyCastle.Cryptography;
+  - Enigma.Icons.Avalonia 1.0.0 → 1.1.1;
+  - Microsoft.Extensions.Hosting 10.0.16 → 11.0.1;
+  - System.Text.Json 10.0.16 → 11.0.1. The app now carries it, where it used the one of the .NET runtime;
+  - WixSharp_wix4 2.14.2 → 2.15.1.
+
+  On the test side, Avalonia.Headless 12.1.4 → 12.2.2. Nothing is held back.
+- The app still targets **.NET 10.0** (`WinExe`) and is published framework-dependent for `win-x64`. It
+  still requires **Windows and the WiX CLI** (`dotnet tool install --global wix`) to build an MSI.
 
 ## 1.10.0 — Enigma.Msi.Desktop
 
