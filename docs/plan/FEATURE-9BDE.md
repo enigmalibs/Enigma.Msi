@@ -1,6 +1,6 @@
 # FEATURE-9BDE — Every NuGet package at its latest
 
-**Status:** IN PROGRESS
+**Status:** DONE
 **Type:** FEATURE
 **Branch:** one per phase, see below
 **Run:** feature/2026-12-31-latest-packages-release
@@ -110,7 +110,7 @@ Microsoft.Testing.Extensions.CodeCoverage 18.12.0, NSubstitute 6.2.0.
 
 ## PHASE03 — WixSharp 2.15.1
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-9bde-phase03-wixsharp`
 
 1. WixSharp_wix4 at 2.15.1.

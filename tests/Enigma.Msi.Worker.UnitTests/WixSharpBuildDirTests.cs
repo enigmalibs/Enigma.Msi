@@ -21,7 +21,10 @@ namespace Enigma.Msi.Worker.UnitTests;
 /// </remarks>
 public sealed class WixSharpBuildDirTests
 {
-    /// <summary>The assemblies WixSharp_wix4 2.14.1 and 2.14.2 copy into <c>.wixsharp</c> for a managed-UI project.</summary>
+    /// <summary>
+    /// The assemblies WixSharp_wix4 copies into <c>.wixsharp</c> for a managed-UI project: seen in real builds
+    /// with 2.14.1 and 2.14.2, and read in the code of 2.15.1.
+    /// </summary>
     private static readonly string[] IsolatedFiles =
     [
         "Enigma.Msi.Worker.exe",
