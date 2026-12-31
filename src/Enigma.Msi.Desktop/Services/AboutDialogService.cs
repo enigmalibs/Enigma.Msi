@@ -42,7 +42,8 @@ public sealed class AboutDialogService : IAboutDialogService
                 dialog.Title = null;
                 dialog.Content = card;
 
-                // One button, and it only dismisses: the dialog asks nothing.
+                // One button, and it only dismisses: the dialog asks nothing. The control library focuses
+                // it as the dialog opens, so Enter and Escape both close it.
                 dialog.CloseButtonText = "Close";
                 dialog.DefaultButton = DefaultButton.Close;
 

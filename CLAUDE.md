@@ -232,8 +232,7 @@ turns it into an `.msi`. A companion Avalonia desktop app drives the same model 
 >
 > The library is still at 1.0.0. The run tagged and pushed nothing.
 >
-> **The app-only 1.10.0 is prepared on Linux, and its Windows verification is still owed: the fixes of a full
-> code review.** It ships two `/vibe` runs:
+> **The app-only 1.10.0: the fixes of a full code review.** It was prepared on Linux and ships two `/vibe` runs:
 > - `review/2026-12-29-review-findings-fixes` closed the 28 findings of `docs/review/2026-12-29-solution.md`,
 >   one `CODE-REVIEW` item each, and `BUG-FF66` (System.Text.Json 10.0.16, two CVEs). What changed most:
 >   - `App` builds, starts and stops the host. `Program.Main` keeps the exception hooks.
@@ -249,11 +248,28 @@ turns it into an `.msi`. A companion Avalonia desktop app drives the same model 
 > desktop suite (304/304), a `win-x64` publish stamped 1.10.0 with the six `.wixsharp` files, and
 > `install.sh` / `uninstall.sh`.
 >
+> The run tagged nothing; the maintainer tagged `1.10.0` on `main` later. **The repository records no Windows
+> verification of it**, neither the suite nor the MSI, so 1.11.0's list below covers it.
+>
+> **The app-only 1.11.0 is prepared on Linux, and its Windows verification is still owed: every package at its
+> latest.** It was the `/vibe` run `feature/2026-12-31-latest-packages-release`, two items:
+> - `FEATURE-9BDE` moved the packages: Avalonia 12.2.2 with Enigma.Avalonia.Desktop 1.4.0 and
+>   Enigma.Icons.Avalonia 1.1.1, Microsoft.Extensions.Hosting and System.Text.Json 11.0.1, and WixSharp 2.15.1.
+>   - The dialogs now take the keyboard focus, so Enter and Escape work in them.
+>   - The app carries System.Text.Json 11 itself, instead of using the .NET 10 runtime's.
+> - `FEATURE-6B11` released it as `<Version>1.11.0`.
+>
+> Verified on Linux: a warning-free build, the library suite (140 passed, one Windows-only test skipped), the
+> desktop suite (309/309), the worker suite on .NET 10 from a scratch copy (93/93), the same WiX source from
+> WixSharp 2.14.2 and 2.15.1, a `win-x64` publish stamped 1.11.0 with the six `.wixsharp` files, and
+> `install.sh` / `uninstall.sh`.
+>
 > Still owed on Windows, **before the tag**: the whole suite, with the `net472` worker suite and its drift
-> guards, and the MSI built by `buildmsi`. The worker's code changed, so neither is a formality.
+> guards; the MSI built by `buildmsi`; and **one MSI built from the installed app**. That last one is the only
+> check that runs WixSharp 2.15.1, because `buildmsi` uses the vendored worker.
 >
 > **Owed after the tag:** the vendored worker is still the 1.7.0 copy, and the worker has changed since.
-> Refresh it from the `1.10.0` tag, as `packaging/windows/Enigma.Msi.Worker/README.md` says.
+> Refresh it from the `1.11.0` tag, as `packaging/windows/Enigma.Msi.Worker/README.md` says.
 >
 > The library is still at 1.0.0. The run tagged and pushed nothing.
 >
@@ -263,6 +279,11 @@ turns it into an `.msi`. A companion Avalonia desktop app drives the same model 
 > on gating the next dialog's button — and `ShowAsync` does **not** reset the six `Dialog*` size
 > properties, so every dialog states its own size rather than inheriting the last one's. The host also
 > does not expose its `Title` to UI Automation: assert on the content or a button name instead.
+>
+> **A dialog focuses its main button when it opens** (`ContentDialog.FocusMainButton`, since
+> `Enigma.Avalonia.Desktop` 1.4.0): the one `DefaultButton` names, or else the first one that can be pressed. A
+> dialog whose content takes the focus itself turns that off, as the quick start does, or the focus passes
+> through *Cancel* first.
 
 ## Architecture
 
@@ -375,12 +396,12 @@ with a `PackEnigmaMsiWorkerPayload` target that built the worker through the `MS
   project mirrors that TFM. This is a documented deviation from the house `net10.0` app default.
 - **`src/Enigma.Msi.Desktop`** is `net10.0` `WinExe` (Avalonia; plain TFM, no `-windows` suffix — the
   app's Windows-only nature comes from what it drives, not from its TFM). Its UI stack is a **coupled
-  set** pinned together: Avalonia **12.1.4** (+ `.Desktop`, `.Themes.Fluent`, `.Fonts.Inter`, and the
-  test-side `.Headless`), `Enigma.Avalonia.Desktop` **1.3.0** and `Enigma.Icons.Avalonia` **1.0.0** —
-  the latter two are built against Avalonia 12.1.x (1.3.0's nuspec pins 12.1.4), so bump the whole set or
-  none of it. The headless package is pinned in the *same* `ItemGroup` as the rest for that reason,
+  set** pinned together: Avalonia **12.2.2** (+ `.Desktop`, `.Themes.Fluent`, `.Fonts.Inter`, and the
+  test-side `.Headless`), `Enigma.Avalonia.Desktop` **1.4.0** and `Enigma.Icons.Avalonia` **1.1.1** —
+  the latter two are built on Avalonia 12.1.x and need at least 12.1.4, and 1.4.0's release notes say that its
+  suite passes on 12.2.2. Bump the whole set or none of it. The headless package is pinned in the *same* `ItemGroup` as the rest for that reason,
   though only the desktop test suite consumes it. `Avalonia.Headless.XUnit` is deliberately **not** used:
-  its 12.1.x build is compiled against xunit.v3 3.x and fails test discovery under 4.x. `AvaloniaUI.DiagnosticsSupport` is
+  its 12.2.x build is still compiled against xunit.v3 3.x and fails test discovery under 4.x. `AvaloniaUI.DiagnosticsSupport` is
   Debug-only via a conditional `IncludeAssets`/`PrivateAssets`. Beware two API details:
   `Enigma.Avalonia.Desktop`'s editors derive from `TextBox`, whose `Watermark` Avalonia 12 obsoletes —
   use `PlaceholderText`, or the XAML compiler's `AVLN5001` fails the zero-warnings build; and its picker

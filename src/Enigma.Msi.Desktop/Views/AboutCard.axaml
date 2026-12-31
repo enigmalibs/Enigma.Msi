@@ -6,8 +6,7 @@
              mc:Ignorable="d" d:DesignWidth="380" d:DesignHeight="220"
              x:Class="Enigma.Msi.Desktop.Views.AboutCard"
              x:DataType="vm:AboutViewModel"
-             Width="380"
-             Focusable="True">
+             Width="380">
 
   <!-- Every Enigma app's About view (Enigma.GitClient's, itself Enigma.MarkdownEditor's), at the same
        size and in the same style: change it there and here together, or not at all. -->

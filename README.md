@@ -12,10 +12,9 @@ The MSI authoring itself is done by [WixSharp](https://github.com/oleg-shilo/wix
 .NET Framework-only — so it runs inside a `net472` worker process, discovered on disk at run time, and
 never appears on the library's public API.
 
-> **What's new in 1.10.0** — fixes from a full code review. The installed app now writes its log, to
-> `%LOCALAPPDATA%\Enigma.Msi\logs`. Profiles that cannot be opened and builds that cannot start are explained
-> in plain words, and slow disks and long build logs no longer hold the window up. The installer,
-> `artifacts\Enigma.Msi.1.10.0.msi`, upgrades an installed 1.9.0 in place. Every saved profile opens as
+> **What's new in 1.11.0** — every package the app is built on is at its latest version, Avalonia 12.2.2 and
+> WixSharp 2.15.1 included, and its dialogs now work from the keyboard. The installer,
+> `artifacts\Enigma.Msi.1.11.0.msi`, upgrades an installed 1.10.0 in place. Every saved profile opens as
 > before. See [RELEASENOTES.md](RELEASENOTES.md).
 
 ## The desktop app
@@ -151,7 +150,7 @@ worker consume it: clone this repository, add the project to your solution, and 
 A project that then wants to *build* an MSI also needs the worker in its output — import
 `build/CopyWorkerOutput.targets` and declare the build-order reference it documents. The library
 multi-targets `netstandard2.0` and `net10.0` (`netstandard2.0` is what lets the `net472` worker
-consume the same model assembly) and builds on **WixSharp_wix4 2.14.2** (WiX v4).
+consume the same model assembly) and builds on **WixSharp_wix4 2.15.1** (WiX v4).
 
 ```csharp
 using System;

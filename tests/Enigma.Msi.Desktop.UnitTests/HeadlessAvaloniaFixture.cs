@@ -20,7 +20,7 @@ namespace Enigma.Msi.Desktop.UnitTests;
 /// Avalonia can be initialised once per process, and every control must be built and measured on the
 /// thread that initialised it. The fixture therefore owns a dedicated thread: it sets the platform up
 /// there, then pumps a queue of test work and the dispatcher's own jobs. It replaces
-/// <c>Avalonia.Headless.XUnit</c>, whose 12.1.x build is compiled against xunit.v3 3.x and fails test
+/// <c>Avalonia.Headless.XUnit</c>, whose 12.2.x build is still compiled against xunit.v3 3.x and fails test
 /// discovery under 4.x — the same fixture Enigma.GitClient runs its headless tests on.
 /// </para>
 /// <para>
