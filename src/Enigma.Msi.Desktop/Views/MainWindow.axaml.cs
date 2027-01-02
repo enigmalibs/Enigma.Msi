@@ -1,23 +1,59 @@
 using System;
-using System.Collections.ObjectModel;
-using System.Collections.Specialized;
-using Avalonia.Controls;
-using Avalonia.Threading;
+using Avalonia.Data;
+using Enigma.Avalonia.Desktop.Controls.Navigation;
+using Enigma.Avalonia.Desktop.Controls.Shell;
+using Enigma.Avalonia.Desktop.Services;
 using Enigma.Msi.Desktop.ViewModels;
 
 namespace Enigma.Msi.Desktop.Views;
 
 /// <summary>
-/// The application window. Hosts the three control-library overlays (<c>HostDialog</c>,
-/// <c>HostOverlay</c>, <c>HostInfoBar</c>), which <see cref="App"/> hands to their services at startup.
+/// The application window, in the control library's shell. The shell owns the hosts of the dialogs, the build
+/// overlay and the notifications, which <see cref="App"/> hands to their services at startup.
 /// </summary>
-public partial class MainWindow : Window
+public partial class MainWindow : ShellWindow
 {
-    private ObservableCollection<string>? _buildLog;
-    private bool _isScrollPending;
+    // What the shell keeps for the window's shadow, on each side, where it draws one: on Linux.
+    private const double ShadowRoom = 40d;
 
     /// <summary>Creates the window.</summary>
-    public MainWindow() => InitializeComponent();
+    public MainWindow()
+    {
+        InitializeComponent();
+
+        if (OperatingSystem.IsLinux())
+        {
+            // A window manager counts the shadow in the smallest size it lets the user drag to, and Width and
+            // Height do not. Without this, the page could be made that much smaller than on Windows.
+            MinWidth += 2 * ShadowRoom;
+            MinHeight += 2 * ShadowRoom;
+        }
+    }
+
+    /// <summary>
+    /// Adds the navigation bar: the service's entries, with its page as the window's content. Its side and how
+    /// it shows the entries follow the settings.
+    /// </summary>
+    /// <param name="navigation">The service to follow until the window closes.</param>
+    public void FollowNavigation(INavigationService navigation)
+    {
+        _ = this.AddNavigationBar(options =>
+        {
+            options.Service = navigation;
+            _ = options.View.Bind(
+                NavigationView.DisplayModeProperty,
+                CompiledBinding.Create(
+                    (MainWindowViewModel window) => window.Settings.Shell.NavigationDisplay,
+                    converter: ShellConverters.ToDisplayMode));
+        });
+
+        // After the bar is added, which sets the side once.
+        _ = Bind(
+            NavigationBarPlacementProperty,
+            CompiledBinding.Create(
+                (MainWindowViewModel window) => window.Settings.Shell.NavigationSide,
+                converter: ShellConverters.ToDock));
+    }
 
     /// <summary>
     /// Offers the quick start the first time the window appears on an empty form. The window's own
@@ -30,47 +66,7 @@ public partial class MainWindow : Window
 
         if (DataContext is MainWindowViewModel viewModel)
         {
-            viewModel.ShowQuickStartOnStartupCommand.Execute(null);
+            viewModel.PackagePage.ShowQuickStartOnStartupCommand.Execute(null);
         }
-    }
-
-    /// <summary>
-    /// Keeps the log pane pinned to the newest line. Scrolling is a view concern, so it is wired here
-    /// rather than pushed into the ViewModel.
-    /// </summary>
-    protected override void OnDataContextChanged(EventArgs e)
-    {
-        base.OnDataContextChanged(e);
-
-        if (_buildLog is not null)
-        {
-            _buildLog.CollectionChanged -= OnBuildLogChanged;
-        }
-
-        _buildLog = (DataContext as MainWindowViewModel)?.BuildLog;
-
-        if (_buildLog is not null)
-        {
-            _buildLog.CollectionChanged += OnBuildLogChanged;
-        }
-    }
-
-    private void OnBuildLogChanged(object? sender, NotifyCollectionChangedEventArgs e)
-    {
-        if (e.Action != NotifyCollectionChangedAction.Add || _isScrollPending)
-        {
-            return;
-        }
-
-        // Once per burst, not once per line: each line is its own dispatcher job at a higher priority, so
-        // this runs when the queued ones are in.
-        _isScrollPending = true;
-        Dispatcher.UIThread.Post(ScrollLogToEnd, DispatcherPriority.Background);
-    }
-
-    private void ScrollLogToEnd()
-    {
-        _isScrollPending = false;
-        LogScroller.ScrollToEnd();
     }
 }

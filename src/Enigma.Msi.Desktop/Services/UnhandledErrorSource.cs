@@ -11,4 +11,7 @@ public enum UnhandledErrorSource
 
     /// <summary>An exception escaped on a thread with nothing above it; the process ends after it.</summary>
     AppDomain,
+
+    /// <summary>A page of the window could not be shown.</summary>
+    Navigation,
 }

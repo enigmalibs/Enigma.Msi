@@ -1,0 +1,115 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:enigma="using:Enigma.Avalonia.Desktop.Controls"
+             xmlns:ei="https://github.com/josueclement/Enigma.Icons"
+             xmlns:vm="using:Enigma.Msi.Desktop.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="1152" d:DesignHeight="774"
+             x:Class="Enigma.Msi.Desktop.Views.SettingsPage"
+             x:DataType="vm:SettingsPageViewModel">
+
+  <UserControl.Styles>
+    <!-- The name of a row in the shell's card. -->
+    <Style Selector="TextBlock.row">
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <!-- The row says what the switch is for, and the switch whether it is on. The margin takes back the gap
+         kept for its words, so that it ends where the selectors do. -->
+    <Style Selector="ToggleSwitch">
+      <Setter Property="OnContent" Value="{x:Null}" />
+      <Setter Property="OffContent" Value="{x:Null}" />
+      <Setter Property="MinWidth" Value="0" />
+      <Setter Property="Margin" Value="0,0,-12,0" />
+    </Style>
+  </UserControl.Styles>
+
+  <!-- Every choice takes effect at once, so there is nothing to apply. -->
+  <ScrollViewer>
+    <StackPanel Margin="24" Spacing="12" MaxWidth="760">
+      <TextBlock Text="Settings" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,4" />
+
+      <enigma:SettingsCard Header="Theme"
+                           Description="System follows the theme of the operating system"
+                           IconData="{ei:IconGeometry Palette}">
+        <ComboBox ItemsSource="{Binding Themes}"
+                  SelectedItem="{Binding SelectedTheme}"
+                  MinWidth="220"
+                  AutomationProperties.Name="Theme" />
+      </enigma:SettingsCard>
+
+      <enigma:SettingsCardExpander Header="Shell"
+                                   Description="What the window shows around the page"
+                                   IconData="{ei:IconGeometry AppWindow}"
+                                   IsExpanded="True">
+        <StackPanel Spacing="8">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Classes="row" Text="App icon in the title bar" />
+            <ToggleSwitch Grid.Column="1" IsChecked="{Binding Shell.ShowIcon}" AutomationProperties.Name="App icon in the title bar" />
+          </Grid>
+
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Classes="row" Text="Title in the title bar" />
+            <ToggleSwitch Grid.Column="1" IsChecked="{Binding Shell.ShowTitle}" AutomationProperties.Name="Title in the title bar" />
+          </Grid>
+
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Classes="row" Text="Theme button in the title bar" />
+            <ToggleSwitch Grid.Column="1" IsChecked="{Binding Shell.ShowThemeButton}" AutomationProperties.Name="Theme button in the title bar" />
+          </Grid>
+
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Classes="row" Text="About button in the title bar" />
+            <ToggleSwitch Grid.Column="1" IsChecked="{Binding Shell.ShowAboutButton}" AutomationProperties.Name="About button in the title bar" />
+          </Grid>
+
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Classes="row" Text="Settings button in the title bar" />
+            <ToggleSwitch Grid.Column="1" IsChecked="{Binding Shell.ShowSettingsButton}" AutomationProperties.Name="Settings button in the title bar" />
+          </Grid>
+
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Classes="row" Text="Navigation bar side" />
+            <ComboBox Grid.Column="1"
+                      ItemsSource="{Binding Shell.NavigationSides}"
+                      SelectedItem="{Binding Shell.SelectedNavigationSide}"
+                      MinWidth="220"
+                      AutomationProperties.Name="Navigation bar side" />
+          </Grid>
+
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Classes="row" Text="Navigation bar entries" />
+            <ComboBox Grid.Column="1"
+                      ItemsSource="{Binding Shell.NavigationDisplays}"
+                      SelectedItem="{Binding Shell.SelectedNavigationDisplay}"
+                      MinWidth="220"
+                      AutomationProperties.Name="Navigation bar entries" />
+          </Grid>
+
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Classes="row" Text="Status bar" />
+            <ToggleSwitch Grid.Column="1" IsChecked="{Binding Shell.ShowStatusBar}" AutomationProperties.Name="Status bar" />
+          </Grid>
+
+          <!-- Where the system draws the frame, the corners are its own. -->
+          <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding Shell.OffersCornerRadius}">
+            <TextBlock Classes="row" Text="Corner radius of the window" />
+            <ComboBox Grid.Column="1"
+                      ItemsSource="{Binding Shell.CornerRadii}"
+                      SelectedItem="{Binding Shell.CornerRadius}"
+                      MinWidth="220"
+                      AutomationProperties.Name="Corner radius of the window" />
+          </Grid>
+        </StackPanel>
+      </enigma:SettingsCardExpander>
+
+      <enigma:SettingsCard Header="About"
+                           Description="{Binding About}"
+                           IconData="{ei:IconGeometry Info}">
+        <Button Command="{Binding ShowAboutCommand}" Content="About Enigma.Msi" />
+      </enigma:SettingsCard>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

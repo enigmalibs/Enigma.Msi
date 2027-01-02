@@ -4,10 +4,10 @@ using Enigma.Msi.Desktop.ViewModels;
 
 namespace Enigma.Msi.Desktop.Services;
 
-/// <summary>Everything the main window says or asks on top of itself.</summary>
+/// <summary>Everything the pages say or ask on top of the window.</summary>
 /// <remarks>
-/// One seam for the window's ViewModel over the control library's dialog and notification services, so that
-/// the ViewModel decides <em>what</em> to say and never configures a control.
+/// One seam for their ViewModels over the control library's dialog and notification services, so that a
+/// ViewModel decides <em>what</em> to say and never configures a control.
 /// </remarks>
 public interface IMainWindowDialogs
 {
