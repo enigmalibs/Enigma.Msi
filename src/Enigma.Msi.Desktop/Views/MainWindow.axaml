@@ -2,6 +2,7 @@
                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
                    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+                   xmlns:ei="https://github.com/josueclement/Enigma.Icons"
                    xmlns:shell="using:Enigma.Avalonia.Desktop.Controls.Shell"
                    xmlns:vm="using:Enigma.Msi.Desktop.ViewModels"
                    xmlns:nav="using:Enigma.Avalonia.Desktop.Controls.Navigation"
@@ -33,6 +34,34 @@
            Width="20" Height="20"
            RenderOptions.BitmapInterpolationMode="HighQuality" />
   </shell:ShellWindow.TitleBarIcon>
+
+  <!-- On the right, before the window's own buttons. The shell disables them while a dialog or a build is open.
+       None is a tab stop, as the window's own are not: the settings page has the theme and About too. -->
+  <shell:ShellWindow.TitleBarTrailingContent>
+    <StackPanel Orientation="Horizontal">
+      <!-- The icon of the theme that a click brings. -->
+      <shell:ShellTitleBarButton Command="{Binding Settings.SwitchThemeCommand}"
+                                 ToolTip.Tip="{Binding Settings.SwitchThemeText}"
+                                 AutomationProperties.Name="{Binding Settings.SwitchThemeText}">
+        <Panel>
+          <ei:Icon Kind="Sun" Size="16" IsVisible="{Binding Settings.IsDarkTheme}" />
+          <ei:Icon Kind="Moon" Size="16" IsVisible="{Binding !Settings.IsDarkTheme}" />
+        </Panel>
+      </shell:ShellTitleBarButton>
+
+      <shell:ShellTitleBarButton Command="{Binding Settings.ShowAboutCommand}"
+                                 ToolTip.Tip="About Enigma.Msi"
+                                 AutomationProperties.Name="About Enigma.Msi">
+        <ei:Icon Kind="Info" Size="16" />
+      </shell:ShellTitleBarButton>
+
+      <shell:ShellTitleBarButton Command="{Binding ShowSettingsCommand}"
+                                 ToolTip.Tip="Settings"
+                                 AutomationProperties.Name="Settings">
+        <ei:Icon Kind="Gear" Size="16" />
+      </shell:ShellTitleBarButton>
+    </StackPanel>
+  </shell:ShellWindow.TitleBarTrailingContent>
 
   <shell:ShellWindow.StatusBar>
     <shell:ShellStatusBar>

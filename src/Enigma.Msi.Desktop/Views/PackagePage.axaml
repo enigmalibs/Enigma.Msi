@@ -45,10 +45,9 @@
     <!-- Commands -->
     <Border Grid.Row="0" Padding="12,10" BorderThickness="0,0,0,1"
             BorderBrush="{DynamicResource EnigmaBorderBrush}">
-      <!-- Two columns so the About button can sit hard right of the command bar, whatever the
-           commands to its left add up to. -->
-      <Grid ColumnDefinitions="*,Auto">
-        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8">
+      <!-- The message takes what the commands leave, and ends in an ellipsis in a narrow window. -->
+      <DockPanel HorizontalSpacing="8">
+        <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="8">
           <Button Command="{Binding QuickStartCommand}" ToolTip.Tip="Fill the form from eight answers">
             <StackPanel Orientation="Horizontal" Spacing="6">
               <ei:Icon Kind="MagicWand" />
@@ -96,20 +95,15 @@
           </Button>
           <!-- No Cancel button here: a build runs under a modal overlay, so this one would be
                unreachable. The overlay card carries the one cancel affordance. -->
-
-          <!-- Build is gated on validity, so say why it is disabled instead of leaving it dead. -->
-          <TextBlock Text="Package incomplete — press Validate for details."
-                     VerticalAlignment="Center"
-                     Foreground="{DynamicResource EnigmaWarningBrush}"
-                     IsVisible="{Binding !IsPackageValid}" />
         </StackPanel>
 
-        <Button Grid.Column="1"
-                Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).ShowAboutCommand}"
-                ToolTip.Tip="About Enigma.Msi">
-          <ei:Icon Kind="Info" />
-        </Button>
-      </Grid>
+        <!-- Build is gated on validity, so say why it is disabled instead of leaving it dead. -->
+        <TextBlock Text="Package incomplete — press Validate for details."
+                   VerticalAlignment="Center"
+                   TextTrimming="CharacterEllipsis"
+                   Foreground="{DynamicResource EnigmaWarningBrush}"
+                   IsVisible="{Binding !IsPackageValid}" />
+      </DockPanel>
     </Border>
 
     <!-- Form | log -->

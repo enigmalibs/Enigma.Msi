@@ -4,7 +4,7 @@ using Enigma.Msi.Desktop.ViewModels;
 
 namespace Enigma.Msi.Desktop.Services;
 
-/// <summary>Everything the main window and its page say or ask on top of themselves.</summary>
+/// <summary>Everything the pages say or ask on top of the window.</summary>
 /// <remarks>
 /// One seam for their ViewModels over the control library's dialog and notification services, so that a
 /// ViewModel decides <em>what</em> to say and never configures a control.

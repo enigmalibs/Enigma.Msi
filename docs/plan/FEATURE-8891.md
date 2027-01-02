@@ -99,7 +99,7 @@ page has a *Shell* section where the user changes all of that, and it is kept be
 
 ## PHASE05 — Title bar buttons
 
-**Status:** TODO
+**Status:** DONE
 
 1. Theme, *About* and *Settings*, in this order, as `ShellTitleBarButton`s with a tooltip and an accessible name.
 2. The command bar loses its own *About* button.

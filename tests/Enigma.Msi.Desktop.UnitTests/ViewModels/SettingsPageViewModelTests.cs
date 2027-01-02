@@ -56,6 +56,42 @@ public sealed class SettingsPageViewModelTests
         Assert.Empty(store.Saved);
     }
 
+    // The opposite of what is on screen, whatever was chosen: following the system shows one of the two as well.
+    [Theory]
+    [InlineData(AppTheme.System, false, AppTheme.Dark)]
+    [InlineData(AppTheme.System, true, AppTheme.Light)]
+    [InlineData(AppTheme.Light, false, AppTheme.Dark)]
+    [InlineData(AppTheme.Dark, true, AppTheme.Light)]
+    public void TheSwitch_BringsTheOtherTheme(AppTheme stored, bool dark, AppTheme expected)
+    {
+        var store = new InMemorySettingsStore(new AppSettings { Theme = stored });
+        _ = _theme.IsDark.Returns(dark);
+        SettingsPageViewModel viewModel = Create(store);
+
+        viewModel.SwitchThemeCommand.Execute(null);
+
+        _theme.Received(1).Apply(expected);
+        Assert.Equal(expected, Assert.Single(store.Saved).Theme);
+        Assert.Equal(expected, viewModel.SelectedTheme?.Value);
+    }
+
+    [Fact]
+    public void TheThemeOnScreen_IsFollowed()
+    {
+        SettingsPageViewModel viewModel = Create(new InMemorySettingsStore());
+        List<string?> told = [];
+        viewModel.PropertyChanged += (_, e) => told.Add(e.PropertyName);
+        Assert.False(viewModel.IsDarkTheme);
+        Assert.Equal("Switch to the dark theme", viewModel.SwitchThemeText);
+
+        _ = _theme.IsDark.Returns(true);
+        _theme.Changed += Raise.Event();
+
+        Assert.True(viewModel.IsDarkTheme);
+        Assert.Equal("Switch to the light theme", viewModel.SwitchThemeText);
+        Assert.Equal([nameof(viewModel.IsDarkTheme), nameof(viewModel.SwitchThemeText)], told);
+    }
+
     [Fact]
     public async Task About_NamesTheApp_AndOpensTheDialog()
     {

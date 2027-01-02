@@ -9,7 +9,10 @@ using Enigma.Msi.Desktop.Settings;
 
 namespace Enigma.Msi.Desktop.ViewModels;
 
-/// <summary>The settings page. A choice made here takes effect and is stored at once.</summary>
+/// <summary>
+/// The settings page. A choice made here takes effect and is stored at once. The title bar's buttons for the
+/// theme and for About are this ViewModel's too, so the page and the title bar always agree.
+/// </summary>
 public sealed class SettingsPageViewModel : ObservableObject
 {
     private readonly CurrentSettings _settings;
@@ -27,9 +30,15 @@ public sealed class SettingsPageViewModel : ObservableObject
         _theme = theme ?? throw new ArgumentNullException(nameof(theme));
         _dialogs = dialogs ?? throw new ArgumentNullException(nameof(dialogs));
 
+        SwitchThemeCommand = new RelayCommand(OnSwitchTheme);
         ShowAboutCommand = new AsyncRelayCommand(OnShowAboutAsync);
 
         _settings.PropertyChanged += (_, _) => OnPropertyChanged(nameof(SelectedTheme));
+        _theme.Changed += (_, _) =>
+        {
+            OnPropertyChanged(nameof(IsDarkTheme));
+            OnPropertyChanged(nameof(SwitchThemeText));
+        };
     }
 
     /// <summary>The themes on offer.</summary>
@@ -52,16 +61,35 @@ public sealed class SettingsPageViewModel : ObservableObject
                 return;
             }
 
-            _theme.Apply(value.Value);
-            _settings.Change(settings => settings with { Theme = value.Value });
+            ChooseTheme(value.Value);
         }
     }
+
+    /// <summary>Whether the dark theme is on screen, chosen or the system's.</summary>
+    public bool IsDarkTheme => _theme.IsDark;
+
+    /// <summary>What <see cref="SwitchThemeCommand"/> does now.</summary>
+    public string SwitchThemeText => IsDarkTheme ? "Switch to the light theme" : "Switch to the dark theme";
+
+    /// <summary>
+    /// Chooses the light theme while the dark one is on screen, and the other way round. This ends following
+    /// the system, which the page offers again.
+    /// </summary>
+    public RelayCommand SwitchThemeCommand { get; }
 
     /// <summary>The app's name and version.</summary>
     public string About { get; } = $"{AppInfo.Name} {AppInfo.Version}";
 
     /// <summary>Shows the About dialog.</summary>
     public AsyncRelayCommand ShowAboutCommand { get; }
+
+    private void OnSwitchTheme() => ChooseTheme(IsDarkTheme ? AppTheme.Light : AppTheme.Dark);
+
+    private void ChooseTheme(AppTheme theme)
+    {
+        _theme.Apply(theme);
+        _settings.Change(settings => settings with { Theme = theme });
+    }
 
     private Task OnShowAboutAsync() => _dialogs.ShowAboutAsync();
 }
