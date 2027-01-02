@@ -79,9 +79,9 @@ public partial class App : Application
 
         // Before the window is shown: a service whose host is still unregistered throws the moment a
         // ViewModel asks it for anything.
-        services.GetRequiredService<IContentDialogService>().RegisterHost(mainWindow.HostDialog);
-        services.GetRequiredService<IOverlayService>().RegisterHost(mainWindow.HostOverlay);
-        services.GetRequiredService<IInfoBarService>().RegisterHost(mainWindow.HostInfoBar);
+        services.GetRequiredService<IContentDialogService>().RegisterHost(mainWindow.DialogHost);
+        services.GetRequiredService<IOverlayService>().RegisterHost(mainWindow.OverlayHost);
+        services.GetRequiredService<IInfoBarService>().RegisterHost(mainWindow.InfoBarHost);
         services.GetRequiredService<IFileDialogService>().SetStorageProvider(mainWindow.StorageProvider);
         services.GetRequiredService<IFolderDialogService>().SetStorageProvider(mainWindow.StorageProvider);
 

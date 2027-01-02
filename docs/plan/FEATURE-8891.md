@@ -62,7 +62,7 @@ page has a *Shell* section where the user changes all of that, and it is kept be
 
 ## PHASE03 — Shell window and status bar
 
-**Status:** TODO
+**Status:** DONE
 
 1. `MainWindow` is a `ShellWindow`: the icon and the title in its title bar, a corner radius of 6.
 2. The status line is a `ShellStatusBar`.
