@@ -1,6 +1,6 @@
 # FEATURE-0DFA — Desktop app 1.12.0 release
 
-**Status:** TODO
+**Status:** DONE
 **Type:** FEATURE
 **Run:** feature/2027-01-02-enigma-shell-window
 

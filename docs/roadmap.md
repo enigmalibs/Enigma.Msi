@@ -97,4 +97,4 @@ Single registry of all tracked work items. Details live in `docs/plan/<ID>.md`; 
 | - PHASE04        | Navigation bar and settings page                            | DONE   | (in FEATURE-8891.md)          |
 | - PHASE05        | Title bar buttons                                           | DONE   | (in FEATURE-8891.md)          |
 | - PHASE06        | Shell settings section                                      | DONE   | (in FEATURE-8891.md)          |
-| FEATURE-0DFA     | Desktop app 1.12.0 release                                  | TODO   | docs/plan/FEATURE-0DFA.md     |
+| FEATURE-0DFA     | Desktop app 1.12.0 release                                  | DONE   | docs/plan/FEATURE-0DFA.md     |

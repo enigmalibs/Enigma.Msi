@@ -7,12 +7,57 @@ at 1.0.0 for the first release and part from 1.1.0 onwards. Newest release first
 
 | Artifact | Current version |
 |---|---|
-| Enigma.Msi.Desktop (application, MSI) | **1.11.0** |
+| Enigma.Msi.Desktop (application, MSI) | **1.12.0** |
 | Enigma.Msi (library, in-repo) | **1.0.0** |
 
 The sections below are the record of each release as it was made, and are not rewritten: the earlier ones
 describe the library as a NuGet package, which it no longer is — and, as it turned out, never was, since
 no version of it was ever pushed to a feed.
+
+## 1.12.0 — Enigma.Msi.Desktop
+
+An **application-only release** with a new window and a settings page. The form, the quick start, *Validate* and
+*Build* work as before. **The library remains at 1.0.0 and is not re-released.** The `.msipkg.json` format
+(`schemaVersion` 1) is unchanged, so profiles saved by 1.0.0 to 1.11.0 open in 1.12.0 with no migration.
+
+### New
+
+- **The window draws its own title bar**, with the app's icon, the open profile's name and three buttons: the
+  light or dark theme, *About* and the settings. *About* is no longer at the right of the command bar.
+- **A navigation bar** on the left, with *Package*, where the app opens, and *Settings*. The form is as you left
+  it when you come back to it.
+- **A settings page.** Every choice takes effect at once and is kept for the next start:
+  - the theme: *System*, as before, *Light* or *Dark*;
+  - a *Shell* section for what is around the page: the title bar's icon, title and buttons, the side and the
+    entries of the navigation bar, and the status bar. On Linux, also the radius of the window's corners.
+
+  The settings are in `%APPDATA%\Enigma.Msi\settings.json` (`~/.config/Enigma.Msi/settings.json` on Linux).
+- **Rounded corners and a shadow on Linux**, where the app now draws the window's frame. On Windows
+  the system draws it, as for any other window.
+
+### Fixed
+
+- **The message about an incomplete package is shortened in a narrow window**, where it ran under the *About*
+  button.
+
+### Upgrading from 1.11
+
+- **An Enigma Msi 1.11.0 (or 1.7.0 to 1.10.0) installed from its MSI is upgraded in place.** The upgrade code is
+  unchanged, so *Installed apps* lists one Enigma Msi, at 1.12.0, in the same folder and with the same
+  shortcuts.
+- The installer is built the same way. `packaging/windows/buildmsi.ps1` reads the version from the app's
+  `<Version>` and writes `artifacts\Enigma.Msi.1.12.0.msi`.
+
+### Compatibility
+
+- No change to the `.msipkg.json` profile format. It is still **`schemaVersion` 1**. Profiles are
+  interchangeable between 1.0.0 and 1.12.0 in **both** directions.
+- **The library and the worker are unchanged.** The library is still 1.0.0, consumed in-repo by
+  `ProjectReference`. The app's own installer is still built by the 1.7.0 copy of the worker in
+  `packaging/windows/Enigma.Msi.Worker/`, which is never installed.
+- **Dependencies:** Enigma.Avalonia.Desktop 1.4.0 → 1.6.0. Nothing else moved.
+- The app still targets **.NET 10.0** (`WinExe`) and is published framework-dependent for `win-x64`. It
+  still requires **Windows and the WiX CLI** (`dotnet tool install --global wix`) to build an MSI.
 
 ## 1.11.0 — Enigma.Msi.Desktop
 

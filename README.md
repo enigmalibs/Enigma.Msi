@@ -12,10 +12,10 @@ The MSI authoring itself is done by [WixSharp](https://github.com/oleg-shilo/wix
 .NET Framework-only — so it runs inside a `net472` worker process, discovered on disk at run time, and
 never appears on the library's public API.
 
-> **What's new in 1.11.0** — every package the app is built on is at its latest version, Avalonia 12.2.2 and
-> WixSharp 2.15.1 included, and its dialogs now work from the keyboard. The installer,
-> `artifacts\Enigma.Msi.1.11.0.msi`, upgrades an installed 1.10.0 in place. Every saved profile opens as
-> before. See [RELEASENOTES.md](RELEASENOTES.md).
+> **What's new in 1.12.0** — a new window: a title bar with buttons for the light or dark theme, *About* and the
+> settings, a navigation bar, and a settings page where you choose the theme and what the window shows around
+> the page. The installer, `artifacts\Enigma.Msi.1.12.0.msi`, upgrades an installed 1.11.0 in place. Every saved
+> profile opens as before. See [RELEASENOTES.md](RELEASENOTES.md).
 
 ## The desktop app
 
