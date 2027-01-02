@@ -397,8 +397,8 @@ with a `PackEnigmaMsiWorkerPayload` target that built the worker through the `MS
 - **`src/Enigma.Msi.Desktop`** is `net10.0` `WinExe` (Avalonia; plain TFM, no `-windows` suffix — the
   app's Windows-only nature comes from what it drives, not from its TFM). Its UI stack is a **coupled
   set** pinned together: Avalonia **12.2.2** (+ `.Desktop`, `.Themes.Fluent`, `.Fonts.Inter`, and the
-  test-side `.Headless`), `Enigma.Avalonia.Desktop` **1.4.0** and `Enigma.Icons.Avalonia` **1.1.1** —
-  the latter two are built on Avalonia 12.1.x and need at least 12.1.4, and 1.4.0's release notes say that its
+  test-side `.Headless`), `Enigma.Avalonia.Desktop` **1.6.0** and `Enigma.Icons.Avalonia` **1.1.1** —
+  the latter two are built on Avalonia 12.1.x and need at least 12.1.4, and the library's 1.4.0 notes say that its
   suite passes on 12.2.2. Bump the whole set or none of it. The headless package is pinned in the *same* `ItemGroup` as the rest for that reason,
   though only the desktop test suite consumes it. `Avalonia.Headless.XUnit` is deliberately **not** used:
   its 12.2.x build is still compiled against xunit.v3 3.x and fails test discovery under 4.x. `AvaloniaUI.DiagnosticsSupport` is

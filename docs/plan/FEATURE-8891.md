@@ -1,6 +1,6 @@
 # FEATURE-8891 — Enigma shell window
 
-**Status:** TODO
+**Status:** IN PROGRESS
 **Type:** FEATURE
 **Run:** feature/2027-01-02-enigma-shell-window
 
@@ -36,7 +36,7 @@ page has a *Shell* section where the user changes all of that, and it is kept be
 
 ## PHASE01 — Enigma.Avalonia.Desktop 1.6.0
 
-**Status:** TODO
+**Status:** DONE
 
 1. `Directory.Packages.props`: 1.4.0 → 1.6.0, and the comment above it.
 2. Correct whatever the new version breaks or makes wrong.
