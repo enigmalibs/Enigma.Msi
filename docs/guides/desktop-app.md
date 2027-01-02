@@ -1,7 +1,7 @@
 # The desktop app
 
-`Enigma.Msi.Desktop` is an Avalonia application over the same `MsiPackage` the library builds from. It is a
-single form: you fill in the package, press **Validate** to see everything that is wrong with it, press
+`Enigma.Msi.Desktop` is an Avalonia application over the same `MsiPackage` the library builds from. Its work
+happens on one page: you fill in the package, press **Validate** to see everything that is wrong with it, press
 **Build** to produce the MSI, and watch the WiX toolchain's output stream into a log pane as it happens.
 What it saves is a plain `.msipkg.json` profile — the same file the [worker CLI](worker-cli.md) builds, so
 anything described in the app can be rebuilt in CI without the app.
@@ -29,10 +29,25 @@ next to it. The app finds the worker there by itself; no configuration.
 
 ## The window
 
+The **title bar** shows the app's icon and the open profile (`Enigma.Msi — Widget.msipkg.json`), or
+`Enigma.Msi — new package`. At its right, before the window's own buttons, it has three more:
+
+| Button | What it does |
+|---|---|
+| **Theme** | Switches to the light theme, or to the dark one. Its icon is the theme that a click brings. |
+| **About** | Opens the About dialog every Enigma app shares: the logo, **Enigma.Msi**, `Version <x.y.z>`, the `Build <sha>` the app was cut from (selectable, for a bug report; absent from a build that recorded no revision) and the copyright. Close or Escape dismisses it. |
+| **Settings** | Shows the [settings](#settings). |
+
+The **navigation bar** on the left has two entries: **Package**, where the app opens, and **Settings** at its
+foot. The form is exactly as you left it when you come back from the settings.
+
+The **status bar** at the bottom reports the last thing that happened. Results also arrive as an info bar.
+
+## The package's page
+
 A command bar across the top; below it the package form on the left and two panes on the right —
 **Problems**, carrying a count and the violations from the last validate or build attempt, and **Build
-log** beneath it, with its own clear button. A splitter between the two columns resizes them. A status
-line runs along the bottom.
+log** beneath it, with its own clear button. A splitter between the two columns resizes them.
 
 | Command | What it does |
 |---|---|
@@ -46,14 +61,6 @@ line runs along the bottom.
 
 There is no Cancel button in the command bar: a running build covers the window with a modal progress card,
 and that card carries the one cancel affordance.
-
-At the far right of the same bar sits an **icon-only About button**. It opens the About dialog every
-Enigma app shares: the logo, **Enigma.Msi**, `Version <x.y.z>`, the `Build <sha>` the app was cut from
-(selectable, for a bug report; absent from a build that recorded no revision) and the copyright. Close or
-Escape dismisses it.
-
-The title bar shows the open profile (`Enigma.Msi — Widget.msipkg.json`) or `Enigma.Msi — new package`. A
-status line reports the last thing that happened; results also arrive as an info bar.
 
 **Build stays disabled until the package is complete.** The gate is the validator's in-memory rules plus
 the form's own parse errors — deliberately not the environment rules, which touch the disk and would make
@@ -214,6 +221,26 @@ section with a **Copy details** button for a bug report.
   file is `Enigma.Msi.Desktop.log`, in `%LOCALAPPDATA%\Enigma.Msi\logs` on Windows and
   `~/.local/share/Enigma.Msi/logs` on Linux. At 5 MB it is archived beside itself, and the five latest
   archives are kept.
+
+## Settings
+
+Every choice takes effect at once, and is there the next time the app starts. There is nothing to save.
+
+| Setting | Choices |
+|---|---|
+| **Theme** | *System*, which follows the operating system and is the default, *Light* or *Dark*. The title bar's button chooses between the last two. |
+| **Shell** — the title bar | A switch each for the icon, the title, and the theme, About and settings buttons. |
+| **Shell** — the navigation bar | Its side (*Left*, *Right*, *Top*, *Bottom*), and its entries: small or large icons, with or without names. Without names, each entry has its name as a tooltip. |
+| **Shell** — the status bar | Shown or not. |
+| **Shell** — the corner radius of the window | From 0 (square) to 16; 6 by default. **On Linux only**: on Windows the system draws the window's corners. |
+| **About** | Opens the same dialog as the title bar. |
+
+With all its buttons switched off, the title bar loses nothing for good: the navigation bar always leads to the
+settings.
+
+The settings are in `settings.json`, in `%APPDATA%\Enigma.Msi` on Windows and `~/.config/Enigma.Msi` on Linux.
+A file that is missing, damaged or from a later version of the app gives the defaults and a line in the log.
+Delete it to start over. Uninstalling the app leaves it there.
 
 ## Notes
 

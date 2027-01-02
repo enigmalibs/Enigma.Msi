@@ -5,6 +5,7 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Enigma.Avalonia.Desktop.Services;
 using Enigma.Msi.Desktop.Services;
+using Enigma.Msi.Desktop.Settings;
 using Enigma.Msi.Desktop.ViewModels;
 using Enigma.Msi.Desktop.Views;
 using Microsoft.Extensions.DependencyInjection;
@@ -16,8 +17,7 @@ namespace Enigma.Msi.Desktop;
 
 /// <summary>
 /// The Avalonia application, and the app's composition root: under the desktop lifetime it builds and starts
-/// the host, resolves the window from it, and hands the control library its three hosts and the window's
-/// storage provider. The host ends with the lifetime.
+/// the host, and puts the window together from it. The host ends with the lifetime.
 /// </summary>
 public partial class App : Application
 {
@@ -48,6 +48,38 @@ public partial class App : Application
         return builder.Build();
     }
 
+    /// <summary>
+    /// Puts the window together, ready to be shown: its hosts and its storage provider handed to the control
+    /// library's services, the stored theme applied, and the package's page in it.
+    /// </summary>
+    /// <param name="services">The host's services.</param>
+    /// <returns>The window.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="services"/> is <see langword="null"/>.</exception>
+    public static MainWindow CreateMainWindow(IServiceProvider services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        // First: what is created from here on is already in the right colours.
+        services.GetRequiredService<IThemeService>()
+            .Apply(services.GetRequiredService<CurrentSettings>().Value.Theme);
+
+        var mainWindow = services.GetRequiredService<MainWindow>();
+        mainWindow.DataContext = services.GetRequiredService<MainWindowViewModel>();
+
+        // Before the window is shown: a service whose host is still unregistered throws the moment a
+        // ViewModel asks it for anything.
+        services.GetRequiredService<IContentDialogService>().RegisterHost(mainWindow.DialogHost);
+        services.GetRequiredService<IOverlayService>().RegisterHost(mainWindow.OverlayHost);
+        services.GetRequiredService<IInfoBarService>().RegisterHost(mainWindow.InfoBarHost);
+        services.GetRequiredService<IFileDialogService>().SetStorageProvider(mainWindow.StorageProvider);
+        services.GetRequiredService<IFolderDialogService>().SetStorageProvider(mainWindow.StorageProvider);
+
+        mainWindow.FollowNavigation(services.GetRequiredService<INavigationService>());
+        services.GetRequiredService<IPageNavigator>().ShowPackage();
+
+        return mainWindow;
+    }
+
     /// <inheritdoc />
     public override void OnFrameworkInitializationCompleted()
     {
@@ -74,16 +106,7 @@ public partial class App : Application
         var reporter = services.GetRequiredService<IUnhandledErrorReporter>();
         UnhandledExceptionHooks.Attach(reporter);
 
-        var mainWindow = services.GetRequiredService<MainWindow>();
-        mainWindow.DataContext = services.GetRequiredService<MainWindowViewModel>();
-
-        // Before the window is shown: a service whose host is still unregistered throws the moment a
-        // ViewModel asks it for anything.
-        services.GetRequiredService<IContentDialogService>().RegisterHost(mainWindow.HostDialog);
-        services.GetRequiredService<IOverlayService>().RegisterHost(mainWindow.HostOverlay);
-        services.GetRequiredService<IInfoBarService>().RegisterHost(mainWindow.HostInfoBar);
-        services.GetRequiredService<IFileDialogService>().SetStorageProvider(mainWindow.StorageProvider);
-        services.GetRequiredService<IFolderDialogService>().SetStorageProvider(mainWindow.StorageProvider);
+        MainWindow mainWindow = CreateMainWindow(services);
 
         // One window: once it has closed, the application is closing, and a cancellation that arrives late is
         // the shutdown's, not an error.

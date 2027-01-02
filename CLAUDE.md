@@ -236,7 +236,7 @@ turns it into an `.msi`. A companion Avalonia desktop app drives the same model 
 > - `review/2026-12-29-review-findings-fixes` closed the 28 findings of `docs/review/2026-12-29-solution.md`,
 >   one `CODE-REVIEW` item each, and `BUG-FF66` (System.Text.Json 10.0.16, two CVEs). What changed most:
 >   - `App` builds, starts and stops the host. `Program.Main` keeps the exception hooks.
->   - `MainWindowViewModel` is split: `ProfileStore` reads and writes profiles, `BuildCoordinator` runs a build,
+>   - `MainWindowViewModel` (`PackagePageViewModel` since 1.12.0) is split: `ProfileStore` reads and writes profiles, `BuildCoordinator` runs a build,
 >     and `MainWindowDialogs` holds the dialogs and the notification bar.
 >   - The ViewModels use no source generator: explicit `field` properties and get-only commands.
 >   - The log is in `%LOCALAPPDATA%\Enigma.Msi\logs` (`~/.local/share/Enigma.Msi/logs` on Linux).
@@ -251,8 +251,8 @@ turns it into an `.msi`. A companion Avalonia desktop app drives the same model 
 > The run tagged nothing; the maintainer tagged `1.10.0` on `main` later. **The repository records no Windows
 > verification of it**, neither the suite nor the MSI, so 1.11.0's list below covers it.
 >
-> **The app-only 1.11.0 is prepared on Linux, and its Windows verification is still owed: every package at its
-> latest.** It was the `/vibe` run `feature/2026-12-31-latest-packages-release`, two items:
+> **The app-only 1.11.0: every package at its latest.** It was prepared on Linux, in the `/vibe` run
+> `feature/2026-12-31-latest-packages-release`, two items:
 > - `FEATURE-9BDE` moved the packages: Avalonia 12.2.2 with Enigma.Avalonia.Desktop 1.4.0 and
 >   Enigma.Icons.Avalonia 1.1.1, Microsoft.Extensions.Hosting and System.Text.Json 11.0.1, and WixSharp 2.15.1.
 >   - The dialogs now take the keyboard focus, so Enter and Escape work in them.
@@ -264,14 +264,40 @@ turns it into an `.msi`. A companion Avalonia desktop app drives the same model 
 > WixSharp 2.14.2 and 2.15.1, a `win-x64` publish stamped 1.11.0 with the six `.wixsharp` files, and
 > `install.sh` / `uninstall.sh`.
 >
-> Still owed on Windows, **before the tag**: the whole suite, with the `net472` worker suite and its drift
-> guards; the MSI built by `buildmsi`; and **one MSI built from the installed app**. That last one is the only
-> check that runs WixSharp 2.15.1, because `buildmsi` uses the vendored worker.
+> The run tagged nothing; the maintainer tagged `1.11.0` on `main` later. **The repository records no Windows
+> verification of it either**, so 1.12.0's list below covers it.
 >
-> **Owed after the tag:** the vendored worker is still the 1.7.0 copy, and the worker has changed since.
-> Refresh it from the `1.11.0` tag, as `packaging/windows/Enigma.Msi.Worker/README.md` says.
+> **The app-only 1.12.0 is prepared on Linux, and its Windows verification is still owed: a new window and a
+> settings page.** It was the `/vibe` run `feature/2027-01-02-enigma-shell-window`, two items:
+> - `FEATURE-8891` moved Enigma.Avalonia.Desktop to 1.6.0 and put the app in its shell:
+>   - `MainWindow` is a `ShellWindow`: the title bar with the theme, *About* and settings buttons, the navigation
+>     bar, the status bar, and the shell's own hosts for the dialogs, the overlay and the notifications.
+>   - The form is `PackagePage` with `PackagePageViewModel`. `MainWindowViewModel` is only the window's.
+>     `SettingsPage` is the other page, and `PageNavigator` has the two entries.
+>   - The settings are in `%APPDATA%\Enigma.Msi\settings.json` (`~/.config/Enigma.Msi` on Linux).
+>     `CurrentSettings` holds them, and `AppSettingsStore` never throws: a damaged file gives the defaults.
+>   - **The shell's right panel is not used, by request.** The *Problems* and *Build log* panes belong to the page.
+> - `FEATURE-0DFA` released it as `<Version>1.12.0`.
+>
+> Verified on Linux: a warning-free build, the library suite (140 passed, one Windows-only test skipped), the
+> desktop suite (385/385), a `win-x64` publish stamped 1.12.0 with the six `.wixsharp` files, `install.sh` /
+> `uninstall.sh`, and the published app on a real X server. The library and the worker have no changed line.
+>
+> Still owed on Windows, **before the tag**: **the window itself**, because the shell has never run there; the
+> whole suite, with the `net472` worker suite and its drift guards; the MSI built by `buildmsi`; and **one MSI
+> built from the installed app**. That last one is the only check that runs WixSharp 2.15.1, because `buildmsi`
+> uses the vendored worker.
+>
+> **Still owed from 1.11.0:** the vendored worker is the 1.7.0 copy, and the worker has changed since. Refresh it
+> from the `1.11.0` tag or a later one, as `packaging/windows/Enigma.Msi.Worker/README.md` says.
 >
 > The library is still at 1.0.0. The run tagged and pushed nothing.
+>
+> **Three traps of the shell window:**
+> - `AddNavigationBar` sets `NavigationBarPlacement` itself, so bind the placement after the call.
+> - On Linux the window manager counts the shadow, 40 a side, in `MinWidth` and `MinHeight`. `Width` and `Height`
+>   leave it out.
+> - The corner radius shows only where the app draws the frame, which is Linux.
 >
 > **Two traps the shared `ContentDialog` sets**, both worked around and worth knowing before adding a
 > third dialog: `IContentDialogService` owns **one** host whose reset *assigns* `IsPrimaryButtonEnabled`
@@ -397,8 +423,8 @@ with a `PackEnigmaMsiWorkerPayload` target that built the worker through the `MS
 - **`src/Enigma.Msi.Desktop`** is `net10.0` `WinExe` (Avalonia; plain TFM, no `-windows` suffix — the
   app's Windows-only nature comes from what it drives, not from its TFM). Its UI stack is a **coupled
   set** pinned together: Avalonia **12.2.2** (+ `.Desktop`, `.Themes.Fluent`, `.Fonts.Inter`, and the
-  test-side `.Headless`), `Enigma.Avalonia.Desktop` **1.4.0** and `Enigma.Icons.Avalonia` **1.1.1** —
-  the latter two are built on Avalonia 12.1.x and need at least 12.1.4, and 1.4.0's release notes say that its
+  test-side `.Headless`), `Enigma.Avalonia.Desktop` **1.6.0** and `Enigma.Icons.Avalonia` **1.1.1** —
+  the latter two are built on Avalonia 12.1.x and need at least 12.1.4, and the library's 1.4.0 notes say that its
   suite passes on 12.2.2. Bump the whole set or none of it. The headless package is pinned in the *same* `ItemGroup` as the rest for that reason,
   though only the desktop test suite consumes it. `Avalonia.Headless.XUnit` is deliberately **not** used:
   its 12.2.x build is still compiled against xunit.v3 3.x and fails test discovery under 4.x. `AvaloniaUI.DiagnosticsSupport` is

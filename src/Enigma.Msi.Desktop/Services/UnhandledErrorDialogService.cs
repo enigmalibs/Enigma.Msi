@@ -104,7 +104,7 @@ public sealed class UnhandledErrorDialogService : IUnhandledErrorDialogService
         }
     }
 
-    private bool IsBusy => !_window.IsVisible || _window.HostDialog.IsOpen || _window.HostOverlay.IsOpen;
+    private bool IsBusy => !_window.IsVisible || _window.DialogHost.IsOpen || _window.OverlayHost.IsOpen;
 
     // Completes the next time any of the three things IsBusy reads changes.
     private Task WhenStateChangesAsync()
@@ -121,14 +121,14 @@ public sealed class UnhandledErrorDialogService : IUnhandledErrorDialogService
             }
 
             _window.PropertyChanged -= OnPropertyChanged;
-            _window.HostDialog.PropertyChanged -= OnPropertyChanged;
-            _window.HostOverlay.PropertyChanged -= OnPropertyChanged;
+            _window.DialogHost.PropertyChanged -= OnPropertyChanged;
+            _window.OverlayHost.PropertyChanged -= OnPropertyChanged;
             _ = changed.TrySetResult();
         }
 
         _window.PropertyChanged += OnPropertyChanged;
-        _window.HostDialog.PropertyChanged += OnPropertyChanged;
-        _window.HostOverlay.PropertyChanged += OnPropertyChanged;
+        _window.DialogHost.PropertyChanged += OnPropertyChanged;
+        _window.OverlayHost.PropertyChanged += OnPropertyChanged;
 
         return changed.Task;
     }

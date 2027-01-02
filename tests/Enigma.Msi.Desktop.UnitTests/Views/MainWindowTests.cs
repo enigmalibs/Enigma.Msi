@@ -1,241 +1,136 @@
+using System;
 using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.Presenters;
-using Avalonia.Threading;
 using Avalonia.VisualTree;
+using Enigma.Avalonia.Desktop.Controls.Shell;
 using Enigma.Msi.Desktop.Services;
 using Enigma.Msi.Desktop.ViewModels;
 using Enigma.Msi.Desktop.Views;
-using Enigma.Msi.Validation;
-using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using Xunit;
 
 namespace Enigma.Msi.Desktop.UnitTests.Views;
 
-/// <summary>The window, through the real markup and its real ViewModel.</summary>
+/// <summary>The window around the pages, as the app puts it together.</summary>
 [Collection(HeadlessCollection.Name)]
 public sealed class MainWindowTests(HeadlessAvaloniaFixture headless)
 {
-    private readonly IMainWindowDialogs _dialogs = Substitute.For<IMainWindowDialogs>();
-
     [Fact]
     public void Opening_OffersTheQuickStartOnce()
     {
         headless.Run(() =>
         {
-            MainWindow window = Show(out _);
+            using TestShell shell = new();
 
-            try
-            {
-                _ = _dialogs.Received(1).ShowQuickStartAsync();
-            }
-            finally
-            {
-                window.Close();
-            }
+            _ = shell.Get<IQuickStartDialogService>().Received(1).ShowAsync();
         });
     }
 
     [Fact]
-    public void TheBuildButton_FollowsThePackage()
+    public void TheTitleBar_ShowsTheIconAndTheOpenProfile()
     {
         headless.Run(() =>
         {
-            MainWindow window = Show(out MainWindowViewModel viewModel);
+            using TestShell shell = new();
+            MainWindow window = shell.Window;
 
-            try
-            {
-                Button build = window
-                    .GetVisualDescendants()
-                    .OfType<Button>()
-                    .Single(button => button.Command == viewModel.BuildCommand);
-                Assert.False(build.IsEffectivelyEnabled);
+            shell.Get<PackagePageViewModel>().CurrentFilePath = "Widget.msipkg.json";
 
-                viewModel.Package.LoadFrom(TestPackages.CreateMinimalValid());
-                Dispatcher.UIThread.RunJobs();
+            Assert.Equal("Enigma.Msi — Widget.msipkg.json", window.Title);
 
-                Assert.True(build.IsEffectivelyEnabled);
-            }
-            finally
-            {
-                window.Close();
-            }
+            TextBlock title = Part<TextBlock>(window, "PART_Title");
+            Assert.Equal(window.Title, title.Text);
+            Assert.True(title.IsEffectivelyVisible);
+
+            Image icon = Assert.IsType<Image>(window.TitleBarIcon);
+            Assert.NotNull(icon.Source);
+            Assert.True(icon.IsEffectivelyVisible);
         });
     }
 
     [Fact]
-    public void TheTitleAndTheStatus_ComeFromTheViewModel()
+    public void TheStatusBar_ShowsWhatHappenedLast()
     {
         headless.Run(() =>
         {
-            MainWindow window = Show(out MainWindowViewModel viewModel);
+            using TestShell shell = new();
+            MainWindow window = shell.Window;
 
-            try
-            {
-                viewModel.CurrentFilePath = "Widget.msipkg.json";
-                viewModel.StatusMessage = "Opened Widget.msipkg.json.";
+            shell.Get<PackagePageViewModel>().StatusMessage = "Opened Widget.msipkg.json.";
 
-                Assert.Equal("Enigma.Msi — Widget.msipkg.json", window.Title);
-                Assert.Contains(
-                    window.GetVisualDescendants().OfType<TextBlock>(),
-                    text => text.Text == "Opened Widget.msipkg.json.");
-            }
-            finally
-            {
-                window.Close();
-            }
+            ShellStatusBar statusBar = Assert.IsType<ShellStatusBar>(window.StatusBar);
+            TextBlock message = Assert.Single(statusBar.GetVisualDescendants().OfType<TextBlock>());
+            Assert.Equal("Opened Widget.msipkg.json.", message.Text);
+            Assert.True(message.IsEffectivelyVisible);
         });
     }
 
     [Fact]
-    public void ALongLog_RealisesOnlyAScreenful_AndEndsAtTheLastLine()
+    public void TheShell_HasNoMenuBarAndNoRightPanel()
     {
         headless.Run(() =>
         {
-            MainWindow window = Show(out MainWindowViewModel viewModel);
+            using TestShell shell = new();
+            MainWindow window = shell.Window;
 
-            try
-            {
-                ScrollViewer scroller = LogScroller(window);
-
-                for (var i = 1; i <= 5000; i++)
-                {
-                    // Lines of two heights, as an error that spans several is.
-                    viewModel.BuildLog.Add(i % 7 == 0 ? $"line {i}\nand more" : $"line {i}");
-                }
-
-                Dispatcher.UIThread.RunJobs();
-
-                string[] visible =
-                [
-                    .. window.FindControl<ItemsControl>("LogLines")!
-                        .GetRealizedContainers()
-                        .OfType<ContentPresenter>()
-                        .Select(line => (string)line.Content!)
-                ];
-                Assert.InRange(visible.Length, 1, 200);
-                Assert.Contains("line 5000", visible);
-                Assert.Equal(scroller.Extent.Height - scroller.Viewport.Height, scroller.Offset.Y, 1d);
-            }
-            finally
-            {
-                window.Close();
-            }
+            Assert.Null(window.MenuBar);
+            Assert.Null(window.RightPanel);
+            Assert.False(Part<Button>(window, "PART_RightPanelToggleButton").IsVisible);
         });
     }
 
     [Fact]
-    public void ABurstOfLines_ScrollsOnce()
+    public void TheHosts_CoverThePageAndLeaveTheTitleBarFree()
     {
         headless.Run(() =>
         {
-            MainWindow window = Show(out MainWindowViewModel viewModel);
+            using TestShell shell = new();
+            MainWindow window = shell.Window;
 
-            try
-            {
-                ScrollViewer scroller = LogScroller(window);
-                var scrolls = 0;
-                scroller.PropertyChanged += (_, e) => scrolls += e.Property == ScrollViewer.OffsetProperty ? 1 : 0;
+            window.OverlayHost.IsOpen = true;
+            TestShell.Settle();
 
-                for (var i = 1; i <= 300; i++)
-                {
-                    viewModel.BuildLog.Add($"line {i}");
-                    window.UpdateLayout();
-                }
-
-                Assert.Equal(0, scrolls);
-
-                Dispatcher.UIThread.RunJobs();
-
-                Assert.InRange(scrolls, 1, 3);
-            }
-            finally
-            {
-                window.Close();
-            }
+            PackagePage page = window.GetVisualDescendants().OfType<PackagePage>().Single();
+            Border titleBar = Part<Border>(window, "PART_TitleBar");
+            Assert.Equal(
+                titleBar.TranslatePoint(new Point(0, titleBar.Bounds.Height), window),
+                window.OverlayHost.TranslatePoint(default, window));
+            Assert.True(window.OverlayHost.Bounds.Height > page.Bounds.Height);
+            Assert.Equal(titleBar.Bounds.Width, window.OverlayHost.Bounds.Width);
         });
     }
 
     [Fact]
-    public void ALineWiderThanThePane_ScrollsSideways()
+    public void TheSmallestSize_CountsTheShadowOnLinux_AndTheSizeDoesNot()
     {
         headless.Run(() =>
         {
-            MainWindow window = Show(out MainWindowViewModel viewModel);
+            using TestShell shell = new();
+            double shadow = OperatingSystem.IsLinux() ? 80 : 0;
 
-            try
-            {
-                viewModel.BuildLog.Add(new string('x', 1000));
-                Dispatcher.UIThread.RunJobs();
-
-                ScrollViewer scroller = LogScroller(window);
-                Assert.True(scroller.Extent.Width > scroller.Viewport.Width);
-                Assert.Equal(0d, scroller.Offset.X);
-            }
-            finally
-            {
-                window.Close();
-            }
+            Assert.Equal(new Size(1248, 844), shell.Window.ClientSize);
+            Assert.Equal(948 + shadow, shell.Window.MinWidth);
+            Assert.Equal(644 + shadow, shell.Window.MinHeight);
         });
     }
 
     [Fact]
-    public void TheSharedStyles_ReachTheWindow()
+    public void TheCorners_AreSlightlyRounded()
     {
         headless.Run(() =>
         {
-            MainWindow window = Show(out MainWindowViewModel viewModel);
+            using TestShell shell = new();
 
-            try
-            {
-                TextBlock empty = window
-                    .GetVisualDescendants()
-                    .OfType<TextBlock>()
-                    .Single(text => text.Text == "Nothing to report yet — press Validate.");
-                Assert.Equal(1d, empty.Opacity);
-                Assert.True(window.TryFindResource("EnigmaForegroundSecondaryBrush", window.ActualThemeVariant, out object? secondary));
-                Assert.Same(secondary, empty.Foreground);
-
-                Button clear = window
-                    .GetVisualDescendants()
-                    .OfType<Button>()
-                    .Single(button => button.Command == viewModel.ClearLogCommand);
-                Assert.Equal(new Thickness(6, 2), clear.Padding);
-
-                Assert.Equal(
-                    ["Consolas", "Menlo", "monospace"],
-                    window.FindControl<ItemsControl>("LogLines")!.FontFamily.FamilyNames);
-            }
-            finally
-            {
-                window.Close();
-            }
+            Assert.Equal(new CornerRadius(6), shell.Window.CornerRadius);
         });
     }
 
-    private static ScrollViewer LogScroller(MainWindow window) => window.FindControl<ScrollViewer>("LogScroller")!;
-
-    private MainWindow Show(out MainWindowViewModel viewModel)
-    {
-        IPathPickerService pathPicker = Substitute.For<IPathPickerService>();
-        viewModel = new MainWindowViewModel(
-            new PackageEditorViewModel(pathPicker),
-            new MsiPackageValidator(),
-            new ProfileStore(),
-            new BuildCoordinator(
-                new FakeBuildService(),
-                Substitute.For<IBuildProgressService>(),
-                new InlineUiDispatcher(),
-                NullLogger<BuildCoordinator>.Instance),
-            pathPicker,
-            _dialogs,
-            NullLogger<MainWindowViewModel>.Instance);
-
-        var window = new MainWindow { DataContext = viewModel };
-        window.Show();
-
-        return window;
-    }
+    // A part of the window's own template: other controls name theirs alike.
+    private static T Part<T>(MainWindow window, string name)
+        where T : Control
+        => window
+            .GetVisualDescendants()
+            .OfType<T>()
+            .Single(control => control.Name == name && control.TemplatedParent == window);
 }

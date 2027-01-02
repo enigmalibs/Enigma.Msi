@@ -88,7 +88,7 @@ public sealed class UnhandledErrorDialogServiceTests(HeadlessAvaloniaFixture hea
 
             try
             {
-                Overlay overlay = window.FindControl<Overlay>("HostOverlay")!;
+                Overlay overlay = window.OverlayHost;
                 overlay.IsOpen = true;
 
                 _ = service.ShowAsync(Batch());
@@ -121,7 +121,7 @@ public sealed class UnhandledErrorDialogServiceTests(HeadlessAvaloniaFixture hea
     private static (MainWindow Window, ContentDialog Host, UnhandledErrorDialogService Service) Create()
     {
         var window = new MainWindow();
-        ContentDialog host = window.FindControl<ContentDialog>("HostDialog")!;
+        ContentDialog host = window.DialogHost;
         var dialogs = new ContentDialogService();
         dialogs.RegisterHost(host);
         window.Show();

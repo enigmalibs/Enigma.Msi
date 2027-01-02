@@ -28,7 +28,7 @@
   </ItemGroup>
 
   <!-- Desktop app (Enigma.Msi.Desktop). The Avalonia packages and the two Enigma UI packages are a
-       coupled set: they move together or not at all. Enigma.Avalonia.Desktop 1.4.0 needs Avalonia 12.1.4
+       coupled set: they move together or not at all. Enigma.Avalonia.Desktop 1.6.0 needs Avalonia 12.1.4
        or later (its nuspec, with CommunityToolkit.Mvvm 8.4.2) and Enigma.Icons.Avalonia 1.1.1 needs 12.1.0.
        Both are built on those floors, not on 12.2.2; the library's release notes say that its own suite
        passes there. CommunityToolkit.Mvvm comes along transitively and is pinned anyway, because the app's
@@ -47,7 +47,7 @@
     <PackageVersion Include="Avalonia.Themes.Fluent" Version="12.2.2" />
     <PackageVersion Include="AvaloniaUI.DiagnosticsSupport" Version="2.2.3" />
     <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
-    <PackageVersion Include="Enigma.Avalonia.Desktop" Version="1.4.0" />
+    <PackageVersion Include="Enigma.Avalonia.Desktop" Version="1.6.0" />
     <PackageVersion Include="Enigma.Icons.Avalonia" Version="1.1.1" />
     <PackageVersion Include="Microsoft.Extensions.Hosting" Version="11.0.1" />
     <PackageVersion Include="NLog" Version="6.2.2" />

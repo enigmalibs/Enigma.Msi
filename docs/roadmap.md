@@ -90,3 +90,11 @@ Single registry of all tracked work items. Details live in `docs/plan/<ID>.md`; 
 | - PHASE02        | Microsoft packages 11.0.1                                   | DONE   | (in FEATURE-9BDE.md)          |
 | - PHASE03        | WixSharp 2.15.1                                             | DONE   | (in FEATURE-9BDE.md)          |
 | FEATURE-6B11     | Desktop app 1.11.0 release                                  | DONE   | docs/plan/FEATURE-6B11.md     |
+| FEATURE-8891     | Enigma shell window                                         | DONE   | docs/plan/FEATURE-8891.md     |
+| - PHASE01        | Enigma.Avalonia.Desktop 1.6.0                               | DONE   | (in FEATURE-8891.md)          |
+| - PHASE02        | The form becomes a page                                     | DONE   | (in FEATURE-8891.md)          |
+| - PHASE03        | Shell window and status bar                                 | DONE   | (in FEATURE-8891.md)          |
+| - PHASE04        | Navigation bar and settings page                            | DONE   | (in FEATURE-8891.md)          |
+| - PHASE05        | Title bar buttons                                           | DONE   | (in FEATURE-8891.md)          |
+| - PHASE06        | Shell settings section                                      | DONE   | (in FEATURE-8891.md)          |
+| FEATURE-0DFA     | Desktop app 1.12.0 release                                  | DONE   | docs/plan/FEATURE-0DFA.md     |
