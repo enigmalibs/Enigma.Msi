@@ -1,6 +1,6 @@
 # FEATURE-8891 — Enigma shell window
 
-**Status:** IN PROGRESS
+**Status:** DONE
 **Type:** FEATURE
 **Run:** feature/2027-01-02-enigma-shell-window
 
@@ -112,7 +112,7 @@ page has a *Shell* section where the user changes all of that, and it is kept be
 
 ## PHASE06 — Shell settings section
 
-**Status:** TODO
+**Status:** DONE
 
 1. `ShellSettings`: the icon, the title, the three buttons, the status bar, the side and the display of the
    navigation bar, the corner radius, with defaults and validation.

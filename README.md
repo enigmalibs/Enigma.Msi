@@ -19,7 +19,7 @@ never appears on the library's public API.
 
 ## The desktop app
 
-One form, four buttons that matter. You describe the package, press **Validate** to get every problem at
+One page, four buttons that matter. You describe the package, press **Validate** to get every problem at
 once, press **Build**, and watch the WiX toolchain's output stream into a log pane while it runs.
 
 - **Quick start** — eight answers (application name, version, MSI file name, manufacturer, release
@@ -40,9 +40,11 @@ once, press **Build**, and watch the WiX toolchain's output stream into a log pa
   children*, so no orphaned `wix` processes are left behind.
 - **Profiles** — Open, Save and Save as… over `.msipkg.json`, written with absolute paths so the worker
   CLI can build them from any working directory.
-- **About** — the dialog every Enigma app shares, behind the icon-only button at the right of the command
-  bar: the logo, the name, the version, the build revision and the copyright. The app opens straight on the
-  main window.
+- **The window** — a title bar with buttons for the light or dark theme, *About* and the settings, a
+  navigation bar on the left and a status bar. The settings page has the theme, and switches what the window
+  shows around the page and where: the title bar's parts, the navigation bar's side and icons, the status bar.
+- **About** — the dialog every Enigma app shares: the logo, the name, the version, the build revision and the
+  copyright.
 - **A safety net** — an error nothing else handles no longer closes the app: it is logged and shown in a
   *Something went wrong* dialog, with the details ready to copy into a bug report.
 

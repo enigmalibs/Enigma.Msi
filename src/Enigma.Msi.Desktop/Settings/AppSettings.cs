@@ -18,4 +18,7 @@ public sealed record AppSettings
     /// <summary>The colours the app is painted in.</summary>
     [JsonConverter(typeof(JsonStringEnumConverter<AppTheme>))]
     public AppTheme Theme { get; init; } = AppTheme.System;
+
+    /// <summary>What the window has around the page. A file that says <c>null</c> has the defaults.</summary>
+    public ShellSettings Shell { get; init => field = value ?? new ShellSettings(); } = new();
 }

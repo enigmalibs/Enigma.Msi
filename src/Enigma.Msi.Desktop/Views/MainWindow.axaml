@@ -6,12 +6,15 @@
                    xmlns:shell="using:Enigma.Avalonia.Desktop.Controls.Shell"
                    xmlns:vm="using:Enigma.Msi.Desktop.ViewModels"
                    xmlns:nav="using:Enigma.Avalonia.Desktop.Controls.Navigation"
+                   xmlns:views="using:Enigma.Msi.Desktop.Views"
                    mc:Ignorable="d" d:DesignWidth="1248" d:DesignHeight="844"
                    x:Class="Enigma.Msi.Desktop.Views.MainWindow"
                    x:DataType="vm:MainWindowViewModel"
                    Title="{Binding PackagePage.Title}"
                    Icon="/Assets/appicon.ico"
-                   CornerRadius="6"
+                   Classes.iconless="{Binding !Settings.Shell.ShowIcon}"
+                   IsTitleVisible="{Binding Settings.Shell.ShowTitle}"
+                   CornerRadius="{Binding Settings.Shell.CornerRadius, Converter={x:Static views:ShellConverters.ToCornerRadius}}"
                    Width="1248" Height="844"
                    MinWidth="948" MinHeight="644">
 
@@ -27,6 +30,11 @@
     <Style Selector="nav|NavigationItem">
       <Setter Property="AutomationProperties.Name" Value="{Binding $self.Header}" />
     </Style>
+
+    <!-- The place of the icon, which has a margin of its own, goes with the icon. -->
+    <Style Selector="shell|ShellWindow.iconless /template/ ContentPresenter#PART_TitleBarIcon">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
   </Window.Styles>
 
   <shell:ShellWindow.TitleBarIcon>
@@ -41,6 +49,7 @@
     <StackPanel Orientation="Horizontal">
       <!-- The icon of the theme that a click brings. -->
       <shell:ShellTitleBarButton Command="{Binding Settings.SwitchThemeCommand}"
+                                 IsVisible="{Binding Settings.Shell.ShowThemeButton}"
                                  ToolTip.Tip="{Binding Settings.SwitchThemeText}"
                                  AutomationProperties.Name="{Binding Settings.SwitchThemeText}">
         <Panel>
@@ -50,12 +59,14 @@
       </shell:ShellTitleBarButton>
 
       <shell:ShellTitleBarButton Command="{Binding Settings.ShowAboutCommand}"
+                                 IsVisible="{Binding Settings.Shell.ShowAboutButton}"
                                  ToolTip.Tip="About Enigma.Msi"
                                  AutomationProperties.Name="About Enigma.Msi">
         <ei:Icon Kind="Info" Size="16" />
       </shell:ShellTitleBarButton>
 
       <shell:ShellTitleBarButton Command="{Binding ShowSettingsCommand}"
+                                 IsVisible="{Binding Settings.Shell.ShowSettingsButton}"
                                  ToolTip.Tip="Settings"
                                  AutomationProperties.Name="Settings">
         <ei:Icon Kind="Gear" Size="16" />
@@ -64,7 +75,7 @@
   </shell:ShellWindow.TitleBarTrailingContent>
 
   <shell:ShellWindow.StatusBar>
-    <shell:ShellStatusBar>
+    <shell:ShellStatusBar IsVisible="{Binding Settings.Shell.ShowStatusBar}">
       <TextBlock Text="{Binding PackagePage.StatusMessage}" />
     </shell:ShellStatusBar>
   </shell:ShellWindow.StatusBar>

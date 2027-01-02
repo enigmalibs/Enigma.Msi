@@ -18,6 +18,8 @@ notifications are the shell's, so the window no longer places any. The corners h
 - **No deviation from the plan.**
 - The status line is smaller than before: 12 px text in a bar of 26 px, which is the shell's own look.
 - The rounded corners and the shadow exist on X11 only, and a headless window has neither.
+- *Corrected in PHASE06:* this phase also added the 80 to the window's size, which made the window too large on Linux.
+  A real X server showed that `Width` and `Height` leave the shadow out, and that the smallest size counts it.
 - **Documentation sweep:** nothing outside the guide and the README, which PHASE06 rewrites for the whole window.
 
 ## Decisions taken at build time
@@ -25,7 +27,7 @@ notifications are the shell's, so the window no longer places any. The corners h
 | Question | Chosen | Why |
 |---|---|---|
 | The window's size | 1200×844 and at least 900×644, which is 44 more in height | The title bar is now inside the window's size. The page, and the quick start over it, keep the room they had |
-| The shadow on Linux | 80 more each way, for the size and for the smallest size | It is part of the window's size there |
+| The shadow on Linux | 80 more each way, for the smallest size | The window manager counts it there |
 | The title bar's icon | `Assets/logo.png` at 20 px, scaled with high quality | It is the same artwork as the window's icon, and there is no smaller one to take |
 
 ## Build/test evidence

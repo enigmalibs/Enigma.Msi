@@ -30,6 +30,7 @@ public sealed class SettingsPageViewModel : ObservableObject
         _theme = theme ?? throw new ArgumentNullException(nameof(theme));
         _dialogs = dialogs ?? throw new ArgumentNullException(nameof(dialogs));
 
+        Shell = new ShellSettingsViewModel(_settings);
         SwitchThemeCommand = new RelayCommand(OnSwitchTheme);
         ShowAboutCommand = new AsyncRelayCommand(OnShowAboutAsync);
 
@@ -40,6 +41,9 @@ public sealed class SettingsPageViewModel : ObservableObject
             OnPropertyChanged(nameof(SwitchThemeText));
         };
     }
+
+    /// <summary>What the window has around the page.</summary>
+    public ShellSettingsViewModel Shell { get; }
 
     /// <summary>The themes on offer.</summary>
     public IReadOnlyList<SettingOption<AppTheme>> Themes { get; } =

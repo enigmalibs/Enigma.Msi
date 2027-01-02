@@ -65,7 +65,9 @@ public sealed class AppSettingsStore : IAppSettingsStore
                 return new AppSettings();
             }
 
-            if (!Enum.IsDefined(settings.Theme))
+            if (!Enum.IsDefined(settings.Theme)
+                || !Enum.IsDefined(settings.Shell.NavigationSide)
+                || !Enum.IsDefined(settings.Shell.NavigationDisplay))
             {
                 // The converter refuses an unknown name by itself, but takes any number.
                 _logger.LogWarning("{Path} names a choice this app does not have; the defaults are used", _path);

@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
@@ -101,9 +102,28 @@ public sealed class MainWindowTests(HeadlessAvaloniaFixture headless)
     }
 
     [Fact]
+    public void TheSmallestSize_CountsTheShadowOnLinux_AndTheSizeDoesNot()
+    {
+        headless.Run(() =>
+        {
+            using TestShell shell = new();
+            double shadow = OperatingSystem.IsLinux() ? 80 : 0;
+
+            Assert.Equal(new Size(1248, 844), shell.Window.ClientSize);
+            Assert.Equal(948 + shadow, shell.Window.MinWidth);
+            Assert.Equal(644 + shadow, shell.Window.MinHeight);
+        });
+    }
+
+    [Fact]
     public void TheCorners_AreSlightlyRounded()
     {
-        headless.Run(() => Assert.Equal(new CornerRadius(6), new MainWindow().CornerRadius));
+        headless.Run(() =>
+        {
+            using TestShell shell = new();
+
+            Assert.Equal(new CornerRadius(6), shell.Window.CornerRadius);
+        });
     }
 
     // A part of the window's own template: other controls name theirs alike.

@@ -1,5 +1,5 @@
 using System;
-using Avalonia.Controls;
+using Avalonia.Data;
 using Enigma.Avalonia.Desktop.Controls.Navigation;
 using Enigma.Avalonia.Desktop.Controls.Shell;
 using Enigma.Avalonia.Desktop.Services;
@@ -23,23 +23,37 @@ public partial class MainWindow : ShellWindow
 
         if (OperatingSystem.IsLinux())
         {
-            // The shadow is part of the window's size there. Without this, what is inside would be smaller
-            // than on Windows by that much.
-            Width += 2 * ShadowRoom;
-            Height += 2 * ShadowRoom;
+            // A window manager counts the shadow in the smallest size it lets the user drag to, and Width and
+            // Height do not. Without this, the page could be made that much smaller than on Windows.
             MinWidth += 2 * ShadowRoom;
             MinHeight += 2 * ShadowRoom;
         }
     }
 
-    /// <summary>Adds the navigation bar: the service's entries, with its page as the window's content.</summary>
+    /// <summary>
+    /// Adds the navigation bar: the service's entries, with its page as the window's content. Its side and how
+    /// it shows the entries follow the settings.
+    /// </summary>
     /// <param name="navigation">The service to follow until the window closes.</param>
-    public void FollowNavigation(INavigationService navigation) => this.AddNavigationBar(options =>
+    public void FollowNavigation(INavigationService navigation)
     {
-        options.Service = navigation;
-        options.Placement = Dock.Left;
-        options.View.DisplayMode = NavigationDisplayMode.SmallIconWithTooltip;
-    });
+        _ = this.AddNavigationBar(options =>
+        {
+            options.Service = navigation;
+            _ = options.View.Bind(
+                NavigationView.DisplayModeProperty,
+                CompiledBinding.Create(
+                    (MainWindowViewModel window) => window.Settings.Shell.NavigationDisplay,
+                    converter: ShellConverters.ToDisplayMode));
+        });
+
+        // After the bar is added, which sets the side once.
+        _ = Bind(
+            NavigationBarPlacementProperty,
+            CompiledBinding.Create(
+                (MainWindowViewModel window) => window.Settings.Shell.NavigationSide,
+                converter: ShellConverters.ToDock));
+    }
 
     /// <summary>
     /// Offers the quick start the first time the window appears on an empty form. The window's own

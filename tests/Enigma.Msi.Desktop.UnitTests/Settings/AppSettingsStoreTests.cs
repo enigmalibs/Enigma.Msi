@@ -72,6 +72,10 @@ public sealed class AppSettingsStoreTests : IDisposable
     [InlineData("{ \"theme\": \"Blue\" }")]
     [InlineData("{ \"theme\": 7 }")]
     [InlineData("{ \"formatVersion\": 2, \"theme\": \"Dark\" }")]
+    [InlineData("{ \"shell\": { \"navigationSide\": \"Middle\" } }")]
+    [InlineData("{ \"shell\": { \"navigationSide\": 7 } }")]
+    [InlineData("{ \"shell\": { \"navigationDisplay\": 7 } }")]
+    [InlineData("{ \"shell\": { \"cornerRadius\": \"round\" } }")]
     public void AUselessFile_GivesTheDefaults_AndALogLine(string json)
     {
         Write(json);
@@ -82,6 +86,8 @@ public sealed class AppSettingsStoreTests : IDisposable
 
     [Theory]
     [InlineData("{ \"theme\": \"Dark\" }")]
+    [InlineData("{ \"theme\": \"Dark\", \"shell\": null }")]
+    [InlineData("{ \"theme\": \"Dark\", \"shell\": {} }")]
     [InlineData("{ \"Theme\": \"dark\", \"somethingNew\": { \"a\": 1 } }")]
     public void AFileWithLessOrMore_IsRead(string json)
     {
@@ -89,6 +95,45 @@ public sealed class AppSettingsStoreTests : IDisposable
 
         Assert.Equal(new AppSettings { Theme = AppTheme.Dark }, Create().Load());
         Assert.Empty(_logger.Entries);
+    }
+
+    [Fact]
+    public void EverySettingOfTheShell_IsKept()
+    {
+        var settings = new AppSettings
+        {
+            Shell = new ShellSettings
+            {
+                ShowIcon = false,
+                ShowTitle = false,
+                ShowThemeButton = false,
+                ShowAboutButton = false,
+                ShowSettingsButton = false,
+                NavigationSide = NavigationSide.Bottom,
+                NavigationDisplay = NavigationDisplay.LargeIconAndName,
+                ShowStatusBar = false,
+                CornerRadius = 0
+            }
+        };
+
+        Create().Save(settings);
+
+        Assert.Equal(settings, Create().Load());
+        Assert.Contains("\"navigationSide\": \"Bottom\"", File.ReadAllText(FilePath), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(-3, 0)]
+    [InlineData(16, 16)]
+    [InlineData(500, 16)]
+    public void ARadiusOutOfRange_BecomesTheNearest(int stored, int expected)
+    {
+        Write($"{{ \"theme\": \"Dark\", \"shell\": {{ \"cornerRadius\": {stored} }} }}");
+
+        AppSettings settings = Create().Load();
+
+        Assert.Equal(expected, settings.Shell.CornerRadius);
+        Assert.Equal(AppTheme.Dark, settings.Theme);
     }
 
     [Fact]
