@@ -38,5 +38,7 @@ None.
 This phase:
 
 - Build: **0 warnings, 0 errors**. Library suite: 141, 0 failed, 1 skipped. Desktop suite: 309, 0 failed.
-- The real app, headless and drawn by Skia, before and after the update: quick start, window and *Validate* in both
+- The real app, headless and drawn by Skia, before and after the update: the quick start, and the window in both
   themes. The editors and the titles are what differs.
+- *Corrected in PHASE02:* this record first listed *Validate* too. That picture showed no check, because the tool's
+  click ran no command. *Validate* was looked at in PHASE02, in both themes, and is fine.

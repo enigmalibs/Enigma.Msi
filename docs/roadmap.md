@@ -92,7 +92,7 @@ Single registry of all tracked work items. Details live in `docs/plan/<ID>.md`; 
 | FEATURE-6B11     | Desktop app 1.11.0 release                                  | DONE        | docs/plan/FEATURE-6B11.md     |
 | FEATURE-8891     | Enigma shell window                                         | IN PROGRESS | docs/plan/FEATURE-8891.md     |
 | - PHASE01        | Enigma.Avalonia.Desktop 1.6.0                               | DONE        | (in FEATURE-8891.md)          |
-| - PHASE02        | The form becomes a page                                     | TODO        | (in FEATURE-8891.md)          |
+| - PHASE02        | The form becomes a page                                     | DONE        | (in FEATURE-8891.md)          |
 | - PHASE03        | Shell window and status bar                                 | TODO        | (in FEATURE-8891.md)          |
 | - PHASE04        | Navigation bar and settings page                            | TODO        | (in FEATURE-8891.md)          |
 | - PHASE05        | Title bar buttons                                           | TODO        | (in FEATURE-8891.md)          |

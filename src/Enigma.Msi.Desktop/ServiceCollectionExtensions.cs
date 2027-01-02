@@ -62,7 +62,7 @@ public static class ServiceCollectionExtensions
             _ = services.AddSingleton<IUnhandledErrorReporter, UnhandledErrorReporter>();
         }
 
-        /// <summary>Registers the window, the form, the dialog content and their ViewModels.</summary>
+        /// <summary>Registers the window, its ViewModels and those of the dialogs.</summary>
         /// <remarks>
         /// The quick-start form is transient: it is shown <em>repeatedly</em>, and a shared instance
         /// would open the second run on the first run's answers — which is why its service takes a
@@ -72,6 +72,7 @@ public static class ServiceCollectionExtensions
         {
             _ = services.AddSingleton<MainWindow>();
             _ = services.AddSingleton<MainWindowViewModel>();
+            _ = services.AddSingleton<PackagePageViewModel>();
             _ = services.AddSingleton<PackageEditorViewModel>();
             _ = services.AddTransient<QuickStartViewModel>();
             _ = services.AddSingleton<Func<QuickStartViewModel>>(

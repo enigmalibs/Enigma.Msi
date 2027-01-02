@@ -48,7 +48,7 @@ page has a *Shell* section where the user changes all of that, and it is kept be
 
 ## PHASE02 — The form becomes a page
 
-**Status:** TODO
+**Status:** DONE
 
 1. `MainWindowViewModel` → `PackagePageViewModel`, without *About*. The command bar, the form and the two panes go
    to `Views/PackagePage`, with the code that keeps the log at its end.
