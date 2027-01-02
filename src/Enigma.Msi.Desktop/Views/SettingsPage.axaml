@@ -1,0 +1,33 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:enigma="using:Enigma.Avalonia.Desktop.Controls"
+             xmlns:ei="https://github.com/josueclement/Enigma.Icons"
+             xmlns:vm="using:Enigma.Msi.Desktop.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="1152" d:DesignHeight="774"
+             x:Class="Enigma.Msi.Desktop.Views.SettingsPage"
+             x:DataType="vm:SettingsPageViewModel">
+
+  <!-- Every choice takes effect at once, so there is nothing to apply. -->
+  <ScrollViewer>
+    <StackPanel Margin="24" Spacing="12" MaxWidth="760">
+      <TextBlock Text="Settings" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,4" />
+
+      <enigma:SettingsCard Header="Theme"
+                           Description="System follows the theme of the operating system"
+                           IconData="{ei:IconGeometry Palette}">
+        <ComboBox ItemsSource="{Binding Themes}"
+                  SelectedItem="{Binding SelectedTheme}"
+                  MinWidth="220"
+                  AutomationProperties.Name="Theme" />
+      </enigma:SettingsCard>
+
+      <enigma:SettingsCard Header="About"
+                           Description="{Binding About}"
+                           IconData="{ei:IconGeometry Info}">
+        <Button Command="{Binding ShowAboutCommand}" Content="About Enigma.Msi" />
+      </enigma:SettingsCard>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

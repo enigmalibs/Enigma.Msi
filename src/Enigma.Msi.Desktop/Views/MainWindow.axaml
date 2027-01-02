@@ -4,20 +4,29 @@
                    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
                    xmlns:shell="using:Enigma.Avalonia.Desktop.Controls.Shell"
                    xmlns:vm="using:Enigma.Msi.Desktop.ViewModels"
-                   xmlns:views="using:Enigma.Msi.Desktop.Views"
-                   mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="844"
+                   xmlns:nav="using:Enigma.Avalonia.Desktop.Controls.Navigation"
+                   mc:Ignorable="d" d:DesignWidth="1248" d:DesignHeight="844"
                    x:Class="Enigma.Msi.Desktop.Views.MainWindow"
                    x:DataType="vm:MainWindowViewModel"
                    Title="{Binding PackagePage.Title}"
                    Icon="/Assets/appicon.ico"
                    CornerRadius="6"
-                   Width="1200" Height="844"
-                   MinWidth="900" MinHeight="644">
+                   Width="1248" Height="844"
+                   MinWidth="948" MinHeight="644">
 
   <!-- The window draws its own title bar, 44 high, and owns the hosts of the dialogs, the build overlay and the
        notifications. Its corners are rounded where Avalonia draws the frame, which is on X11: on Windows and
        macOS they are the system's. RightPanel is left unset on purpose: the problems and the build log are
-       part of the package's page. -->
+       part of the package's page.
+
+       The navigation bar and the page beside it come with the navigation service, in the code-behind. -->
+
+  <Window.Styles>
+    <!-- The bar shows an entry's name as a tooltip, which a screen reader does not read. -->
+    <Style Selector="nav|NavigationItem">
+      <Setter Property="AutomationProperties.Name" Value="{Binding $self.Header}" />
+    </Style>
+  </Window.Styles>
 
   <shell:ShellWindow.TitleBarIcon>
     <Image Source="/Assets/logo.png"
@@ -30,6 +39,4 @@
       <TextBlock Text="{Binding PackagePage.StatusMessage}" />
     </shell:ShellStatusBar>
   </shell:ShellWindow.StatusBar>
-
-  <views:PackagePage DataContext="{Binding PackagePage}" />
 </shell:ShellWindow>

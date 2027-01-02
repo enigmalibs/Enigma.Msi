@@ -79,7 +79,7 @@ page has a *Shell* section where the user changes all of that, and it is kept be
 
 ## PHASE04 — Navigation bar and settings page
 
-**Status:** TODO
+**Status:** DONE
 
 1. `Settings/`: `AppSettings` with the theme, the store (`settings.json`), and the one holder of the settings in use.
 2. `IThemeService`, which applies a theme and says which one is on screen. `App` applies the stored one before the

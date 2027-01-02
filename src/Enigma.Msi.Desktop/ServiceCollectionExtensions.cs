@@ -2,10 +2,12 @@ using System;
 using Enigma.Avalonia.Desktop.Services;
 using Enigma.Msi.Build;
 using Enigma.Msi.Desktop.Services;
+using Enigma.Msi.Desktop.Settings;
 using Enigma.Msi.Desktop.ViewModels;
 using Enigma.Msi.Desktop.Views;
 using Enigma.Msi.Validation;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace Enigma.Msi.Desktop;
 
@@ -21,10 +23,6 @@ public static class ServiceCollectionExtensions
         /// Registers the Enigma.Avalonia.Desktop services this app uses, as singletons — the lifetime
         /// they require, since three of them own a host control registered once at startup.
         /// </summary>
-        /// <remarks>
-        /// <c>INavigationService</c> is deliberately absent: this app is a single form, not a paged
-        /// shell, so nothing would ever navigate.
-        /// </remarks>
         public void AddEnigmaAvaloniaServices()
         {
             _ = services.AddSingleton<IFileDialogService, FileDialogService>();
@@ -32,11 +30,12 @@ public static class ServiceCollectionExtensions
             _ = services.AddSingleton<IContentDialogService, ContentDialogService>();
             _ = services.AddSingleton<IInfoBarService, InfoBarService>();
             _ = services.AddSingleton<IOverlayService, OverlayService>();
+            _ = services.AddSingleton<INavigationService, NavigationService>();
         }
 
         /// <summary>
         /// Registers the MSI library's services, this app's thin seams over the UI framework, the main
-        /// window's collaborators, and the unhandled-error safety net.
+        /// window's collaborators, the settings, and the unhandled-error safety net.
         /// </summary>
         /// <remarks>
         /// The library ships no <c>AddEnigmaMsi()</c> extension of its own — registration is the
@@ -57,22 +56,31 @@ public static class ServiceCollectionExtensions
             _ = services.AddSingleton<IMainWindowDialogs, MainWindowDialogs>();
             _ = services.AddSingleton<IProfileStore, ProfileStore>();
             _ = services.AddSingleton<IBuildCoordinator, BuildCoordinator>();
+            _ = services.AddSingleton<IAppSettingsStore>(provider => new AppSettingsStore(
+                AppSettingsStore.DefaultPath,
+                provider.GetRequiredService<ILogger<AppSettingsStore>>()));
+            _ = services.AddSingleton<CurrentSettings>();
+            _ = services.AddSingleton<IThemeService, ThemeService>();
+            _ = services.AddSingleton<IPageNavigator, PageNavigator>();
             _ = services.AddSingleton(TimeProvider.System);
             _ = services.AddSingleton<IUnhandledErrorDialogService, UnhandledErrorDialogService>();
             _ = services.AddSingleton<IUnhandledErrorReporter, UnhandledErrorReporter>();
         }
 
-        /// <summary>Registers the window, its ViewModels and those of the dialogs.</summary>
+        /// <summary>Registers the window, its pages, their ViewModels and those of the dialogs.</summary>
         /// <remarks>
-        /// The quick-start form is transient: it is shown <em>repeatedly</em>, and a shared instance
-        /// would open the second run on the first run's answers — which is why its service takes a
-        /// factory rather than the ViewModel itself.
+        /// The pages are singletons, so that each comes back as it was left. The quick-start form is
+        /// transient: it is shown <em>repeatedly</em>, and a shared instance would open the second run on the
+        /// first run's answers — which is why its service takes a factory rather than the ViewModel itself.
         /// </remarks>
         public void AddViewsAndViewModels()
         {
             _ = services.AddSingleton<MainWindow>();
             _ = services.AddSingleton<MainWindowViewModel>();
+            _ = services.AddSingleton<PackagePage>();
             _ = services.AddSingleton<PackagePageViewModel>();
+            _ = services.AddSingleton<SettingsPage>();
+            _ = services.AddSingleton<SettingsPageViewModel>();
             _ = services.AddSingleton<PackageEditorViewModel>();
             _ = services.AddTransient<QuickStartViewModel>();
             _ = services.AddSingleton<Func<QuickStartViewModel>>(

@@ -1,5 +1,8 @@
 using System;
+using Avalonia.Controls;
+using Enigma.Avalonia.Desktop.Controls.Navigation;
 using Enigma.Avalonia.Desktop.Controls.Shell;
+using Enigma.Avalonia.Desktop.Services;
 using Enigma.Msi.Desktop.ViewModels;
 
 namespace Enigma.Msi.Desktop.Views;
@@ -28,6 +31,15 @@ public partial class MainWindow : ShellWindow
             MinHeight += 2 * ShadowRoom;
         }
     }
+
+    /// <summary>Adds the navigation bar: the service's entries, with its page as the window's content.</summary>
+    /// <param name="navigation">The service to follow until the window closes.</param>
+    public void FollowNavigation(INavigationService navigation) => this.AddNavigationBar(options =>
+    {
+        options.Service = navigation;
+        options.Placement = Dock.Left;
+        options.View.DisplayMode = NavigationDisplayMode.SmallIconWithTooltip;
+    });
 
     /// <summary>
     /// Offers the quick start the first time the window appears on an empty form. The window's own
